@@ -33,9 +33,9 @@ jobs:
           curl -fsSL "$BASE/sfx_pulo_curto_orig.wav" -o /tmp/sfx_pulo_orig.wav
           curl -fsSL "$BASE/sfx_soco_orig.wav" -o /tmp/sfx_soco_orig.wav
           curl -fsSL "$BASE/sfx_quebrar_orig.wav" -o /tmp/sfx_quebrar_orig.wav
-          ffmpeg -y -v error -i /tmp/sfx_pulo_orig.wav -ar 13300 -ac 1 -sample_fmt u8 res/sfx_pulo.wav
-          ffmpeg -y -v error -i /tmp/sfx_soco_orig.wav -ar 13300 -ac 1 -sample_fmt u8 res/sfx_soco.wav
-          ffmpeg -y -v error -i /tmp/sfx_quebrar_orig.wav -ar 13300 -ac 1 -sample_fmt u8 res/sfx_quebrar.wav
+          ffmpeg -y -v error -i /tmp/sfx_pulo_orig.wav -ar 13300 -ac 1 -c:a pcm_u8 res/sfx_pulo.wav
+          ffmpeg -y -v error -i /tmp/sfx_soco_orig.wav -ar 13300 -ac 1 -c:a pcm_u8 res/sfx_soco.wav
+          ffmpeg -y -v error -i /tmp/sfx_quebrar_orig.wav -ar 13300 -ac 1 -c:a pcm_u8 res/sfx_quebrar.wav
           ls -l res/*.vgm res/sfx_*.wav
 
       - name: Compilar com SGDK
