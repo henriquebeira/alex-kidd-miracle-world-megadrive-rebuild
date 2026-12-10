@@ -26,7 +26,9 @@ Formatos do original (decifrados em 10/12):
 - Fase 1 (Mt. Eternal parte 1): 12 telas únicas. Arranjo: coluna vertical
   telas 0-9 (topo->base) + telas 10 e 11 à direita da tela 9 (área de água).
   Mapa: 3 telas de largura x 10 de altura = 96x240 tiles.
-  Spawn do Alex: tela 1, (32, 88) -> (32, 280) no mapa.
+  Spawn do Alex: (32, 88) no mapa (tela S0) — igual ao original
+  (startingPositions.asm: $20,$58). Os pés ficam em y=112, topo da
+  plataforma sólida da linha 14: ele nasce em pé, não cai.
   Objetivo: onigiri (rice ball) na tela 11, (224, 48).
 """
 import os
@@ -269,9 +271,12 @@ def build_alex_png():
         ('punch_l', 'alexPunchingLeftSpriteDescriptor'),
         ('crouch_r', 'alexCrouchingRightSpriteDescriptor'),
         ('crouch_l', 'alexCrouchingLeftSpriteDescriptor'),
+        # Nado (alexSwimmingRight/LeftAnimationDescriptor: 2 frames cada).
+        ('swim_r0', '_DATA_8E25_'), ('swim_r1', '_DATA_8E37_'),
+        ('swim_l0', '_DATA_8E01_'), ('swim_l1', '_DATA_8E13_'),
     ]
-    # grade 4 colunas x 4 linhas de células 32x32
-    sheet = Image.new('P', (128, 128))
+    # grade 4 colunas x 5 linhas de células 32x32 (17 frames; 3 vazias)
+    sheet = Image.new('P', (128, 160))
     sheet.putpalette([c for rgb in pal_rgb for c in rgb] + [0] * (256 * 3 - 48))
     info = {}
     for fi, (name, label) in enumerate(frames):
@@ -444,7 +449,9 @@ def main():
                 ' * Fase 1: Mt. Eternal parte 1. Mapa 96x240 tiles (3x10 telas).\n'
                 ' * Arranjo: coluna 0 = telas S0-S9 (topo->base, poço vertical);\n'
                 ' * telas S10, S11 à direita de S9 (área de água, linha 9).\n'
-                ' * Spawn: tela S0 (32,88) — Alex cai e pousa na plataforma.\n'
+                ' * Spawn: tela S0 (32,88) — igual ao original\n'
+                ' * (startingPositions.asm $20,$58); nasce em pé na\n'
+                ' * plataforma (topo y=112, linha 14).\n'
                 ' * Objetivo: onigiri em S11 (224,48) -> mapa (736,1776).\n'
                 ' * Atributo por tile: bit7 sólido, bit6 quebrável, bit5 porta.\n'
                 ' * Os arrays ficam em level1_data.c (extern aqui).\n'
