@@ -4,6 +4,7 @@
  * pulo de altura variável (22 frames, ySpeed = -$0200 + |xSpeed|/4). */
 #include "player.h"
 #include "level.h"
+#include "resources.h" /* SFX (WAV PCM gerados pelo rescomp) */
 
 static s16 abs16(s16 v)
 {
@@ -50,6 +51,7 @@ static void socoQuebrar(Jogador *jog)
 {
     s16 x, y, w, h;
     s16 px, py;
+    u8 quebrou = 0;
     if (!jog->socando) return;
     /* Quebra blocos em toda a altura do corpo (24 px), nao so na caixa
      * 16x16 do soco: os blocos na altura dos pes travam o Alex e nunca
@@ -67,9 +69,14 @@ static void socoQuebrar(Jogador *jog)
         for (px = x; px < x + w; px += 8)
         {
             if (levelBreakableAtPx(px, py))
+            {
                 levelBreakTileAtPx(px, py);
+                quebrou = 1;
+            }
         }
     }
+    if (quebrou)
+        XGM2_playPCM(sfx_quebrar, sizeof(sfx_quebrar), SOUND_PCM_CH3);
 }
 
 void jogadorUpdate(Jogador *jog, u16 botoes, u16 botoes_novos)
@@ -87,8 +94,12 @@ void jogadorUpdate(Jogador *jog, u16 botoes, u16 botoes_novos)
 
     if (jog->timer_invencivel > 0) jog->timer_invencivel--;
 
-    /* Água: tile no centro do Alex é água (120..123). */
-    jog->na_agua = levelWaterAtPx(ax + ALEX_W / 2, ay + ALEX_H / 2);
+    /* Água: o Alex está na água se o centro OU os pés estiverem num
+     * tile de água (120..123). Só o centro não basta: em pé no fundo
+     * da área de água o centro pode cair num tile de rocha e ele
+     * ficaria em pose de terra embaixo da água. */
+    jog->na_agua = levelWaterAtPx(ax + ALEX_W / 2, ay + ALEX_H / 2) ||
+                   levelWaterAtPx(ax + ALEX_W / 2, ay + ALEX_H - 2);
     if (jog->na_agua) jog->estado = ALEX_NADANDO;
     else if (jog->estado == ALEX_NADANDO) jog->estado = ALEX_NORMAL;
 
@@ -99,6 +110,7 @@ void jogadorUpdate(Jogador *jog, u16 botoes, u16 botoes_novos)
     {
         jog->socando = 1;
         jog->timer_soco = ALEX_SOCO_TEMPO;
+        XGM2_playPCM(sfx_soco, sizeof(sfx_soco), SOUND_PCM_CH2);
         socoQuebrar(jog);
     }
     if (jog->timer_soco > 0)
@@ -197,6 +209,7 @@ void jogadorUpdate(Jogador *jog, u16 botoes, u16 botoes_novos)
             jog->vel_y = -ALEX_PULO_FORCA;
             jog->timer_pulo = ALEX_PULO_TEMPO;
             jog->no_chao = 0;
+            XGM2_playPCM(sfx_pulo, sizeof(sfx_pulo), SOUND_PCM_CH1);
         }
         if ((botoes & BUTTON_A) && jog->timer_pulo > 0 && jog->vel_y < 0)
         {
@@ -232,6 +245,22 @@ void jogadorUpdate(Jogador *jog, u16 botoes, u16 botoes_novos)
                 nx = (((nx_px >> 3) + 1) << 3) << 8;
                 jog->vel_x = 0;
             }
+        }
+    }
+
+    /* Limite lateral do poço (ver level.h): acima da área de água o
+     * nível só tem 32 tiles de largura; à direita é vazio. O original
+     * trava o Alex na borda da tela quando não pode rolar para a
+     * direita (scrollFlags $81); aqui o limite é o mundo. Só trava ao
+     * cruzar (não reposiciona quem já está além), para não teleportar
+     * quem pulou da água para cima. */
+    if (jog->vel_x > 0 && (ay + ALEX_H) < WATER_LINE_Y &&
+        (ax + ALEX_W) <= SHAFT_RIGHT_X)
+    {
+        if (pos_px(nx) + ALEX_W > SHAFT_RIGHT_X)
+        {
+            nx = ((SHAFT_RIGHT_X - ALEX_W) << 8);
+            jog->vel_x = 0;
         }
     }
     jog->x = nx;

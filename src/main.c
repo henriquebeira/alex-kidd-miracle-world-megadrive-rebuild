@@ -11,6 +11,10 @@
 
 extern const SpriteDefinition spr_alex;
 extern const TileSet ts_mt1;
+extern const Image img_titulo;
+extern const u8 musica_titulo[];
+extern const u8 musica_fase1[];
+extern const u8 musica_agua[];
 
 /* Onigiri (objetivo): círculo branco 16x16, 4 tiles 8x8 (2x2).
  * Gerado por script: cada linha é um u32, pixel da esquerda no nibble alto. */
@@ -41,7 +45,25 @@ typedef enum {
 static EstadoJogo estado = ESTADO_TITULO;
 static Jogador jog;
 static Sprite *sprAlex = NULL;
-static s16 camX = 0, camY = 0;
+static pos_t camX_fp = 0, camY_fp = 0; /* câmera em 8.8 (ponto fixo) */
+static s16 camX = 0, camY = 0; /* câmera em pixels (p/ renderização) */
+static u16 botoesAtual = 0; /* botões no frame atual (p/ animação) */
+
+/* Música atual (XGM2): 0=nenhuma, 1=título, 2=fase, 3=água. Troca só
+ * quando muda (XGM2_play reinicia a música do começo). */
+static u8 musicaAtual = 0;
+static u16 timer_agua = 0;
+
+static void tocarMusica(u8 m)
+{
+    if (m == musicaAtual) return;
+    musicaAtual = m;
+    if (m == 1) XGM2_play(musica_titulo);
+    else if (m == 2) XGM2_play(musica_fase1);
+    else if (m == 3) XGM2_play(musica_agua);
+    XGM2_setPSGVolume(75);
+    XGM2_setFMVolume(100);
+}
 static u16 score = 0;
 static u8 lives = 3;
 static u8 goalVisible = 1;
@@ -91,19 +113,75 @@ static void hudDraw(void)
     VDP_drawTextBG(BG_B, buf, 1, 0);
 }
 
-static void cameraUpdate(void)
+static void cameraSync(void)
 {
-    s16 tx, ty;
-    s16 ax = (s16)(pos_px(jog.x) + ALEX_W / 2);
-    s16 ay = (s16)(pos_px(jog.y) + ALEX_H / 2);
-    tx = ax - 160;
-    ty = ay - 104;
+    camX = pos_px(camX_fp);
+    camY = pos_px(camY_fp);
+}
+
+/* Reseta a câmera para o início da fase (spawn). Centraliza no Alex
+ * (limitada aos limites do nível), para ele nascer visível mesmo que
+ * o spawn seja longe da origem (ex.: teste de nado na água). No spawn
+ * normal (32,88) dá (0,0), como antes. */
+static void cameraReset(void)
+{
+    s16 tx = pos_px(jog.x) - 160;
+    s16 ty = pos_px(jog.y) - 104;
     if (tx < 0) tx = 0;
     if (tx > CAM_MAX_X) tx = CAM_MAX_X;
     if (ty < 0) ty = 0;
     if (ty > CAM_MAX_Y) ty = CAM_MAX_Y;
-    camX = tx;
-    camY = ty;
+    camX_fp = ((pos_t)tx << 8);
+    camY_fp = ((pos_t)ty << 8);
+    cameraSync();
+}
+
+/* Câmera — segue o original (baserom.asm _LABEL_40E7_/_LABEL_4124_):
+ * a câmera não teleporta para o Alex: ela só rola quando ele passa de
+ * um limiar na tela, e rola na velocidade dele (o que o mantém parado
+ * na tela enquanto o mundo rola). Na fase 1 (scrollFlags $81) a câmera
+ * nunca rola para cima: só desce, quando o Alex está caindo e abaixo
+ * do limiar vertical. Limiares adaptados da tela SMS 256x192 para a
+ * tela MD 320x224 (área de jogo y=16..224 por causa do HUD e da
+ * janela do nível em WIN_VRAM_Y=2).
+ * Horizontal: o original mantém o Alex entre ~96 e ~128 px (de 256);
+ * aqui 144 p/ direita e 96 p/ esquerda (de 320). A rolagem horizontal
+ * só vai até onde o nível é largo: no poço (só 32 tiles) a câmera não
+ * rola p/ a direita; na área de água (96 tiles) vai até CAM_MAX_X. */
+#define CAM_X_DIR 144
+#define CAM_X_ESQ 96
+#define CAM_Y_DESCE 104
+#define CAM_Y_AGUA 1520
+
+static void cameraUpdate(void)
+{
+    s16 ax = pos_px(jog.x);
+    s16 ay = pos_px(jog.y);
+    s16 sx = ax - camX;
+    s16 sy = ay - camY + WIN_OFF_Y;
+    s16 camMaxX = (camY >= CAM_Y_AGUA) ? CAM_MAX_X : 0;
+
+    /* Horizontal: rola na velocidade do Alex quando ele passa do limiar. */
+    if (jog.vel_x > 0 && sx >= CAM_X_DIR && camX < camMaxX)
+    {
+        camX_fp += jog.vel_x;
+        if (camX_fp > ((pos_t)camMaxX << 8)) camX_fp = ((pos_t)camMaxX << 8);
+    }
+    else if (jog.vel_x < 0 && sx < CAM_X_ESQ && camX > 0)
+    {
+        camX_fp += jog.vel_x;
+        if (camX_fp < 0) camX_fp = 0;
+    }
+
+    /* Vertical: só desce, na velocidade de queda do Alex, quando ele
+     * está abaixo do limiar. Nunca sobe (fase 1: scrollFlags $81). */
+    if (jog.vel_y > 0 && sy > CAM_Y_DESCE && camY < CAM_MAX_Y)
+    {
+        camY_fp += jog.vel_y;
+        if (camY_fp > ((pos_t)CAM_MAX_Y << 8)) camY_fp = ((pos_t)CAM_MAX_Y << 8);
+    }
+
+    cameraSync();
 }
 
 static void alexSpriteUpdate(void)
@@ -119,9 +197,19 @@ static void alexSpriteUpdate(void)
         return;
     }
 
+    /* Nado: 2 frames por direção (originais _DATA_8E25_/_DATA_8E37_
+     * direita, _DATA_8E01_/_DATA_8E13_ esquerda), alternando a cada
+     * 16 frames (8 com o botão A segurado — no original o timer de
+     * animação é $14, $0A com o botão). Vale também em pé no fundo:
+     * embaixo da água o Alex nada, não fica em pose de terra. */
     if (jog.na_agua)
     {
-        frame = jog.olhando_esquerda ? ALEX_AIR_L : ALEX_AIR_R;
+        u8 f = (botoesAtual & BUTTON_A) ? ((jog.timer_anim >> 3) & 1)
+                                        : ((jog.timer_anim >> 4) & 1);
+        if (jog.olhando_esquerda)
+            frame = f ? ALEX_SWIM_L1 : ALEX_SWIM_L0;
+        else
+            frame = f ? ALEX_SWIM_R1 : ALEX_SWIM_R0;
     }
     else if (jog.socando)
     {
@@ -154,7 +242,9 @@ static void alexSpriteUpdate(void)
     SPR_setAnimAndFrame(sprAlex, frame >> 2, frame & 3);
     SPR_setHFlip(sprAlex, hflip);
     sx = pos_px(jog.x) - camX - 8;
-    sy = pos_px(jog.y) - camY - 4;
+    /* +WIN_OFF_Y: a janela do nível começa na linha 2 do nametable
+     * (ver level.h); sem ele o Alex flutua 16 px acima do chão. */
+    sy = pos_px(jog.y) - camY - 4 + WIN_OFF_Y;
     SPR_setPosition(sprAlex, sx, sy);
     SPR_setVisibility(sprAlex, VISIBLE);
 }
@@ -170,9 +260,17 @@ static void startLevel(void)
     goalVisible = 1;
     hudScore = 0xFFFF;
     hudLives = 0xFF;
-    camX = 0;
-    camY = 0;
-    cameraUpdate();
+    /* A tela de título (IMAGE) sobrescreveu os tiles do nível em VRAM
+     * e a PAL0; recarrega tudo antes de desenhar a fase. */
+    VDP_clearPlane(BG_A, TRUE);
+    VDP_clearPlane(BG_B, TRUE);
+    PAL_setPalette(PAL0, pal_level1_bg, DMA);
+    PAL_setPalette(PAL1, pal_level1_spr, DMA);
+    PAL_setPalette(PAL2, pal_level1_spr, DMA);
+    PAL_setPalette(PAL3, pal_text, DMA);
+    VDP_loadTileSet(&ts_mt1, 0, DMA);
+    VDP_loadTileData(goalTiles, GOAL_TILE_BASE, 4, DMA);
+    cameraReset();
     ctx = camX >> 3;
     cty = camY >> 3;
     levelDrawWindow(ctx, cty, goalVisible);
@@ -182,6 +280,7 @@ static void startLevel(void)
     if (sprAlex) SPR_releaseSprite(sprAlex);
     sprAlex = SPR_addSprite(&spr_alex, 0, 0, TILE_ATTR(PAL1, 0, 0, 0));
     alexSpriteUpdate();
+    tocarMusica(2);
     estado = ESTADO_JOGANDO;
 }
 
@@ -197,11 +296,13 @@ static void showTitle(void)
         sprAlex = NULL;
     }
     inimigosRelease();
-    VDP_drawText("ALEX KIDD", 14, 8);
-    VDP_drawText("IN MIRACLE WORLD", 11, 10);
-    VDP_drawText("MEGA DRIVE REBUILD", 10, 12);
-    VDP_drawText("MARCO 1 - MT. ETERNAL 1", 8, 14);
-    VDP_drawText("PRESS START", 14, 18);
+    /* Arte da tela de título original (tools/title.py: tiles/nametables
+     * de akmw_orig + as 5 sprites, 320x224, 16 cores, PAL0). */
+    PAL_setPalette(PAL0, img_titulo.palette->data, DMA);
+    VDP_drawImageEx(BG_A, &img_titulo,
+                    TILE_ATTR_FULL(PAL0, FALSE, FALSE, FALSE, TILE_USER_INDEX),
+                    0, 0, FALSE, TRUE);
+    tocarMusica(1);
     estado = ESTADO_TITULO;
 }
 
@@ -231,6 +332,7 @@ int main(void)
         botoes = JOY_readJoypad(JOY_1);
         botoes_novos = botoes & (u16)~botoes_ant;
         botoes_ant = botoes;
+        botoesAtual = botoes;
 
         switch (estado)
         {
@@ -241,6 +343,23 @@ int main(void)
 
             case ESTADO_JOGANDO:
                 jogadorUpdate(&jog, botoes, botoes_novos);
+
+                /* Música da água: troca quando o estado de nado muda e
+                 * se mantém por 30 frames (evita trocar a música a cada
+                 * mergulho na borda da água). */
+                if (jog.na_agua != (musicaAtual == 3))
+                {
+                    if (timer_agua < 30) timer_agua++;
+                    else
+                    {
+                        tocarMusica(jog.na_agua ? 3 : 2);
+                        timer_agua = 0;
+                    }
+                }
+                else
+                {
+                    timer_agua = 0;
+                }
 
                 /* Morte: espera a animação, tira 1 vida, renasce ou fim. */
                 if (jog.estado == ALEX_MORTO && jog.timer_morte == 0)
@@ -260,7 +379,7 @@ int main(void)
                     {
                         jogadorInit(&jog);
                         jog.timer_invencivel = 120;
-                        cameraUpdate();
+                        cameraReset();
                         ctx = camX >> 3;
                         cty = camY >> 3;
                         levelDrawWindow(ctx, cty, goalVisible);

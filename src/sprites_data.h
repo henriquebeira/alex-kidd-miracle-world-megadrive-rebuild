@@ -18,6 +18,10 @@
 #define ALEX_PUNCH_L 10  /* colisão 4 */
 #define ALEX_CROUCH_R 11  /* colisão 24 */
 #define ALEX_CROUCH_L 12  /* colisão 20 */
+#define ALEX_SWIM_R0 13  /* colisão 36 */
+#define ALEX_SWIM_R1 14  /* colisão 36 */
+#define ALEX_SWIM_L0 15  /* colisão 28 */
+#define ALEX_SWIM_L1 16  /* colisão 28 */
 
 /* Inimigos (res/enemies.png) */
 #define ENEMY_BIRD_L0 0  /* colisão 84 */
