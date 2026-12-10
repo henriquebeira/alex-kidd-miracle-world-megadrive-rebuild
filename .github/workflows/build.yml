@@ -30,6 +30,8 @@ jobs:
           curl -fsSL "$BASE/title_music.vgm" -o res/title_music.vgm
           curl -fsSL "$BASE/main_theme.vgm" -o res/main_theme.vgm
           curl -fsSL "$BASE/underwater.vgm" -o res/underwater.vgm
+          # Os .vgm do repo antigo estão compactados com gzip (mesmo com extensão .vgm)
+          for v in res/title_music.vgm res/main_theme.vgm res/underwater.vgm; do gzip -dc "$v" > "$v.tmp" && mv "$v.tmp" "$v"; done
           curl -fsSL "$BASE/sfx_pulo_curto_orig.wav" -o /tmp/sfx_pulo_orig.wav
           curl -fsSL "$BASE/sfx_soco_orig.wav" -o /tmp/sfx_soco_orig.wav
           curl -fsSL "$BASE/sfx_quebrar_orig.wav" -o /tmp/sfx_quebrar_orig.wav
