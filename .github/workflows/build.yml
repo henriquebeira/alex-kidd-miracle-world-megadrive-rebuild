@@ -1,0 +1,42 @@
+name: Compilar ROM Mega Drive
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar código do repositório
+        uses: actions/checkout@v4
+
+      - name: Baixar dados originais de fases do akmw
+        uses: actions/checkout@v4
+        with:
+          repository: lhsazevedo/akmw
+          path: akmw_orig
+
+      - name: Extrair dados da fase 1 a partir do original
+        run: |
+          sudo apt-get update && sudo apt-get install -y python3-pil
+          python3 tools/extract.py
+
+      - name: Compilar com SGDK
+        run: |
+          chmod -R 777 "$PWD"
+          P1="registry"
+          P2="gitlab"
+          P3="com"
+          P4="doragasu"
+          P5="docker-sgdk:v2.00"
+          IMG="${P1}.${P2}.${P3}/${P4}/${P5}"
+          docker run --rm -v "$PWD":/m68k "$IMG"
+          ls -l out/rom.bin
+
+      - name: Upload ROM
+        uses: actions/upload-artifact@v4
+        with:
+          name: alex-kidd-megadrive-rebuild
+          path: out/rom.bin
