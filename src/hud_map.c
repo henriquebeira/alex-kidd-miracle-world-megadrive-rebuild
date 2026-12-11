@@ -1,4 +1,9 @@
 #include "hud_map.h"
+#include "screens.h"
+#include "resources.h"
+#include "sprites_data.h"
+#include "level.h"
+#include "enemies.h"
 
 #define MAPA_SETA_X (0x4D + 32 - 4)
 #define MAPA_SETA_Y (0x74 - 0x18 + 16 - 4)
@@ -19,10 +24,6 @@
 #define MAPA_SETA_ITEM_VEL 2
 #define MAX_DIGITOS_MAPA 14
 
-static u16 hudScore = 0xFFFF;
-static u8 hudLives = 0xFF;
-static u32 hudDinheiro = 0xFFFFFFFF;
-
 static Sprite *sprSeta = NULL;
 static Sprite *sprSacoIcone = NULL;
 static Sprite *sprCabeca = NULL;
@@ -42,38 +43,6 @@ void hudResetCache(void)
     hudScore = 0xFFFF;
     hudLives = 0xFF;
     hudDinheiro = 0xFFFFFFFF;
-}
-
-void hudDraw(void)
-{
-    char buf[40];
-    char dig[8];
-    u16 i;
-
-    if (estado != ESTADO_LOJA) return;
-    if (score == hudScore && jog.vidas == hudLives && jog.dinheiro == hudDinheiro) return;
-
-    hudScore = score;
-    hudLives = jog.vidas;
-    hudDinheiro = jog.dinheiro;
-    num6(score, dig);
-
-    i = 0;
-    buf[i++] = 'S'; buf[i++] = 'C'; buf[i++] = 'O'; buf[i++] = 'R'; buf[i++] = 'E';
-    buf[i++] = ' ';
-    buf[i++] = dig[0]; buf[i++] = dig[1]; buf[i++] = dig[2];
-    buf[i++] = dig[3]; buf[i++] = dig[4]; buf[i++] = dig[5];
-    buf[i++] = ' '; buf[i++] = ' ';
-    buf[i++] = 'L'; buf[i++] = 'I'; buf[i++] = 'V'; buf[i++] = 'E'; buf[i++] = 'S';
-    buf[i++] = ' ';
-    buf[i++] = (char)('0' + jog.vidas);
-    buf[i++] = ' '; buf[i++] = ' ';
-    buf[i++] = '$';
-    num6(jog.dinheiro, dig);
-    buf[i++] = dig[0]; buf[i++] = dig[1]; buf[i++] = dig[2];
-    buf[i++] = dig[3]; buf[i++] = dig[4]; buf[i++] = dig[5];
-    buf[i] = 0;
-    VDP_drawTextBG(BG_B, buf, 1, 0);
 }
 
 static void mapaNumero(u32 v, s16 rightX, s16 y)
