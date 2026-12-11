@@ -1,4 +1,5 @@
 #include "screens.h"
+#include "shop_door.h"
 #include "level.h"
 #include "enemies.h"
 #include "resources.h"
@@ -14,8 +15,7 @@ void atualizarJogando(u16 botoes, u16 botoes_novos)
     if (lvl_atual == 2 && !jog.montado && jog.no_chao && pos_px(jog.y) >= 130 &&
         pos_px(jog.x) >= 84 && pos_px(jog.x) <= 116 && (botoes_novos & BUTTON_UP))
     {
-        portaSaindo = 0; portaFase = 0; portaTimer = 0;
-        estado = ESTADO_PORTA;
+        iniciarEntradaPorta();
         return;
     }
 
