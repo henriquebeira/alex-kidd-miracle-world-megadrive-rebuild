@@ -5,7 +5,6 @@
 #include "screens.h"
 
 void portaUpdate(void);
-void enterShop(void);
 void lojaUpdate(u16 botoes, u16 botoes_novos);
 
 #endif
