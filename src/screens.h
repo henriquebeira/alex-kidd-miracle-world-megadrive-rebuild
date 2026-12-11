@@ -10,9 +10,14 @@
 #include "sprites_data.h"
 
 extern u8 lojaVendidos;
+extern u8 demoAtiva;
+extern u16 demoIdx;
+extern u8 demoDuracao;
+extern u16 demoBotoes;
 
 void tocarMusica(u8 m);
 void num6(u32 v, char *out);
+void numPad(u32 v, u8 width, char *out);
 void hudDraw(void);
 void cameraReset(void);
 void cameraUpdate(void);
