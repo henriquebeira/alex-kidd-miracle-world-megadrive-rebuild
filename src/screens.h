@@ -3,6 +3,10 @@
 
 #include <genesis.h>
 #include "game_state.h"
+#include "resources.h"
+#include "palettes.h"
+#include "level.h"
+#include "enemies.h"
 
 extern u8 lojaVendidos;
 extern u8 portaSaindo, portaFase;
