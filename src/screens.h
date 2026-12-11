@@ -63,4 +63,8 @@ void lojaUpdate(u16 botoes, u16 botoes_novos);
 void showBatalha(void);
 void batalhaUpdate(u16 botoes, u16 botoes_novos);
 
+void startLevel(u8 fase, u8 novoJogo);
+void respawnLevel(void);
+void atualizarJogando(u16 botoes, u16 botoes_novos);
+
 #endif
