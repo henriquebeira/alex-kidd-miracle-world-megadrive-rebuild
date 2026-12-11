@@ -1,6 +1,5 @@
 #include <genesis.h>
 #include "level.h"
-#include "demo1_data.h"
 #include "screens.h"
 
 extern const u8 musica_titulo[];
@@ -92,31 +91,7 @@ int main(void)
         botoes_ant = botoes;
         botoesAtual = botoes;
 
-        if (demoAtiva)
-        {
-            if (botoes_novos & (BUTTON_A | BUTTON_B | BUTTON_START)) showTitle();
-            else
-            {
-                u16 ant = demoBotoes;
-                if (demoDuracao > 0) demoDuracao--;
-                if (demoDuracao == 0)
-                {
-                    if (demo1Input[demoIdx] == 0) showTitle();
-                    else
-                    {
-                        u8 sms = demo1Input[demoIdx + 1];
-                        demoDuracao = demo1Input[demoIdx]; demoIdx += 2; demoBotoes = 0;
-                        if (sms & 0x01) demoBotoes |= BUTTON_UP;
-                        if (sms & 0x02) demoBotoes |= BUTTON_DOWN;
-                        if (sms & 0x04) demoBotoes |= BUTTON_LEFT;
-                        if (sms & 0x08) demoBotoes |= BUTTON_RIGHT;
-                        if (sms & 0x10) demoBotoes |= BUTTON_C;
-                        if (sms & 0x20) demoBotoes |= BUTTON_B;
-                    }
-                }
-                if (demoAtiva) { botoes = demoBotoes; botoes_novos = botoes & (u16)~ant; botoesAtual = botoes; }
-            }
-        }
+        demoInterceptarControles(&botoes, &botoes_novos, &botoesAtual);
 
         switch (estado)
         {
