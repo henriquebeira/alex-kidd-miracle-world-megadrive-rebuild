@@ -14,6 +14,7 @@ void hudDraw(void);
 void cameraReset(void);
 void cameraUpdate(void);
 void alexSpriteUpdate(void);
+void carregarTilesNivel(void);
 void startLevel(u8 fase, u8 novoJogo);
 void respawnLevel(void);
 void atualizarJogando(u16 botoes, u16 botoes_novos);
