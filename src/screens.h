@@ -7,10 +7,9 @@
 #include "palettes.h"
 #include "level.h"
 #include "enemies.h"
+#include "sprites_data.h"
 
 extern u8 lojaVendidos;
-extern u8 portaSaindo, portaFase;
-extern u16 portaTimer;
 
 void tocarMusica(u8 m);
 void num6(u32 v, char *out);
@@ -33,7 +32,6 @@ void showGameOver(void);
 void gameOverUpdate(u16 botoes, u16 botoes_novos);
 
 void portaUpdate(void);
-void enterShop(void);
 void lojaUpdate(u16 botoes, u16 botoes_novos);
 
 void showBatalha(void);
