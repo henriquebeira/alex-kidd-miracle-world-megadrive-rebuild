@@ -1,0 +1,265 @@
+#include "shop_door.h"
+#include "hud_map.h"
+
+static s16 lojaX, lojaY;
+static s16 lojaVelX, lojaVelY;
+static u8 lojaNoChao, lojaEsquerda;
+static u16 lojaTimerAnim;
+static u8 lojaFrameAnim;
+static u16 lojaMsgTimer;
+static u16 lojaCooldown;
+
+static u8 portaSaindo = 0;
+static u8 portaFase = 0;
+static u16 portaTimer = 0;
+
+void iniciarEntradaPorta(void)
+{
+    portaSaindo = 0;
+    portaFase = 0;
+    portaTimer = 0;
+    estado = ESTADO_PORTA;
+}
+
+static const Image *lojaImagem(void)
+{
+    switch (lojaVendidos)
+    {
+        case 1: return &img_loja1;
+        case 2: return &img_loja2;
+        case 3: return &img_loja3;
+        case 4: return &img_loja4;
+        case 5: return &img_loja5;
+        case 6: return &img_loja6;
+        case 7: return &img_loja7;
+        default: return &img_loja0;
+    }
+}
+
+static void lojaDesenhar(void)
+{
+    const Image *img = lojaImagem();
+    VDP_clearPlane(BG_A, TRUE);
+    VDP_clearPlane(BG_B, TRUE);
+    PAL_setPalette(PAL0, img->palette->data, DMA);
+    VDP_drawImageEx(BG_A, img, TILE_ATTR_FULL(PAL0, 0, 0, 0, 1), 0, 0, FALSE, TRUE);
+    hudResetCache();
+    hudDraw();
+}
+
+static void lojaMensagem(const char *linha1, const char *linha2)
+{
+    VDP_setTextPalette(PAL3);
+    VDP_drawText("                                        ", 0, 2);
+    VDP_drawText("                                        ", 0, 3);
+    if (linha1) VDP_drawText(linha1, (40 - (s16)strlen(linha1)) / 2, 2);
+    if (linha2) VDP_drawText(linha2, (40 - (s16)strlen(linha2)) / 2, 3);
+    lojaMsgTimer = 240;
+    if (linha1) XGM2_playPCM(sfx_texto, sizeof(sfx_texto), SOUND_PCM_CH2);
+}
+
+static void lojaSpriteUpdate(void)
+{
+    s16 frame;
+    if (!lojaNoChao)
+        frame = lojaEsquerda ? ALEX_AIR_L : ALEX_AIR_R;
+    else if (lojaVelX != 0)
+        frame = (lojaEsquerda ? ALEX_WALK_L0 : ALEX_WALK_R0) + lojaFrameAnim;
+    else
+        frame = ALEX_IDLE_R;
+    SPR_setAnimAndFrame(sprAlex, frame >> 2, frame & 3);
+    SPR_setHFlip(sprAlex, (lojaVelX == 0 && lojaNoChao && lojaEsquerda) ? TRUE : FALSE);
+    SPR_setPosition(sprAlex, 32 + lojaX - 8, 16 + lojaY - 4);
+    SPR_setVisibility(sprAlex, VISIBLE);
+}
+
+static void enterShop(void)
+{
+    inimigosSetVisible(HIDDEN);
+    lojaX = 32;
+    lojaY = 136;
+    lojaVelX = 0;
+    lojaVelY = 0;
+    lojaNoChao = 1;
+    lojaEsquerda = 0;
+    lojaCooldown = 0;
+    lojaDesenhar();
+    lojaMensagem("WELCOME! PLEASE BUY", "THE THINGS THAT YOU LIKE.");
+    lojaSpriteUpdate();
+    estado = ESTADO_LOJA;
+}
+
+static void exitShop(void)
+{
+    s16 ctx, cty;
+    jog.x = ((pos_t)96) << 8;
+    jog.y = ((pos_t)156) << 8;
+    jog.vel_x = 0;
+    jog.vel_y = 0;
+    jog.no_chao = 1;
+    jog.olhando_esquerda = 0;
+    if (jog.tem_moto && !jog.montado)
+    {
+        jog.montado = 1;
+        jog.vel_x = 0x100;
+    }
+
+    VDP_clearPlane(BG_A, TRUE);
+    VDP_clearPlane(BG_B, TRUE);
+    carregarTilesNivel();
+    cameraReset();
+
+    ctx = camX >> 3;
+    cty = camY >> 3;
+    levelDrawWindow(ctx, cty, goalVisible);
+    VDP_setHorizontalScroll(BG_A, -(camX & 7));
+    VDP_setVerticalScroll(BG_A, camY & 7);
+
+    hudResetCache();
+    hudDraw();
+    inimigosSetVisible(VISIBLE);
+    alexSpriteUpdate();
+
+    if (jog.montado)
+    {
+        estado = ESTADO_JOGANDO;
+    }
+    else
+    {
+        portaSaindo = 1;
+        portaFase = 1;
+        portaTimer = 33;
+        if (sprAlex) SPR_setVisibility(sprAlex, HIDDEN);
+        estado = ESTADO_PORTA;
+    }
+}
+
+void portaUpdate(void)
+{
+    s16 ax = pos_px(jog.x);
+    if (!portaSaindo)
+    {
+        if (portaFase == 0)
+        {
+            if (ax < 96) { jog.x += 0x80; jog.olhando_esquerda = 0; jog.vel_x = 0x80; }
+            else if (ax > 96) { jog.x -= 0x80; jog.olhando_esquerda = 1; jog.vel_x = -0x80; }
+            else { portaFase = 1; portaTimer = 33; jog.olhando_esquerda = 1; }
+        }
+        else
+        {
+            jog.x -= 0x80;
+            jog.vel_x = -0x80;
+            if (portaTimer < 17 && sprAlex) SPR_setVisibility(sprAlex, HIDDEN);
+            if (portaTimer > 0) portaTimer--;
+            else { jog.vel_x = 0; enterShop(); return; }
+        }
+    }
+    else
+    {
+        jog.x += 0x80;
+        jog.vel_x = 0x80;
+        jog.olhando_esquerda = 0;
+        if (portaTimer < 17 && sprAlex) SPR_setVisibility(sprAlex, VISIBLE);
+        if (portaTimer > 0) portaTimer--;
+        else { jog.vel_x = 0; estado = ESTADO_JOGANDO; }
+    }
+    alexSpriteUpdate();
+}
+
+static void lojaComprar(u8 item)
+{
+    static const u16 precos[3] = { 200, 100, 100 };
+    if (jog.dinheiro < precos[item])
+    {
+        lojaMensagem("YOU ARE SHORT OF MONEY,", "AREN'T YOU?");
+        lojaCooldown = 90;
+        return;
+    }
+    jog.dinheiro -= precos[item];
+    lojaVendidos |= (u8)(1 << item);
+    if (item == 0) jog.tem_moto = 1;
+    else if (item == 1) jog.tem_bracelete = 1;
+    else jog.tem_po = 1;
+    XGM2_playPCM(sfx_powerup, sizeof(sfx_powerup), SOUND_PCM_CH2);
+    lojaDesenhar();
+    lojaMensagem("THANK YOU.", NULL);
+    lojaCooldown = 90;
+}
+
+void lojaUpdate(u16 botoes, u16 botoes_novos)
+{
+    static const s16 itemX[3] = { 80, 112, 144 };
+    u8 k;
+
+    if (lojaMsgTimer > 0)
+    {
+        lojaMsgTimer--;
+        if (lojaMsgTimer == 0) lojaMensagem(NULL, NULL);
+    }
+    if (lojaCooldown > 0) lojaCooldown--;
+
+    if ((botoes_novos & BUTTON_UP) && lojaX < 52 && lojaNoChao)
+    {
+        exitShop();
+        return;
+    }
+
+    if (botoes & BUTTON_LEFT)
+    {
+        lojaVelX -= 0x40;
+        if (lojaVelX < -0x200) lojaVelX = -0x200;
+        lojaEsquerda = 1;
+    }
+    else if (botoes & BUTTON_RIGHT)
+    {
+        lojaVelX += 0x40;
+        if (lojaVelX > 0x200) lojaVelX = 0x200;
+        lojaEsquerda = 0;
+    }
+    else
+    {
+        if (lojaVelX > 0) { lojaVelX -= 0x20; if (lojaVelX < 0) lojaVelX = 0; }
+        else if (lojaVelX < 0) { lojaVelX += 0x20; if (lojaVelX > 0) lojaVelX = 0; }
+    }
+
+    if ((botoes_novos & BUTTON_C) && lojaNoChao)
+    {
+        lojaVelY = -0x200;
+        lojaNoChao = 0;
+        XGM2_playPCM(sfx_pulo, sizeof(sfx_pulo), SOUND_PCM_CH1);
+    }
+    if (!lojaNoChao)
+    {
+        if (!((botoes & BUTTON_C) && lojaVelY < 0)) lojaVelY += 0x40;
+        if (lojaVelY > 0x400) lojaVelY = 0x400;
+    }
+
+    lojaX += lojaVelX >> 8;
+    if (lojaX < 24) { lojaX = 24; lojaVelX = 0; }
+    if (lojaX > 216) { lojaX = 216; lojaVelX = 0; }
+    lojaY += lojaVelY >> 8;
+    if (lojaY >= 136) { lojaY = 136; lojaVelY = 0; lojaNoChao = 1; }
+
+    lojaTimerAnim++;
+    if (lojaVelX != 0 && lojaNoChao && (lojaTimerAnim & 7) == 0)
+    {
+        lojaFrameAnim++;
+        if (lojaFrameAnim >= 3) lojaFrameAnim = 0;
+    }
+
+    if (lojaCooldown == 0)
+    {
+        for (k = 0; k < 3; k++)
+        {
+            if (lojaVendidos & (1 << k)) continue;
+            if (lojaX + ALEX_W > itemX[k] && lojaX < itemX[k] + 24 &&
+                lojaY < 104 && lojaY + ALEX_H > 80)
+            {
+                lojaComprar(k);
+                break;
+            }
+        }
+    }
+
+    lojaSpriteUpdate();
+}
