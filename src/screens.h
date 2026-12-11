@@ -11,9 +11,6 @@
 
 extern u8 lojaVendidos;
 extern u8 demoAtiva;
-extern u16 demoIdx;
-extern u8 demoDuracao;
-extern u16 demoBotoes;
 
 void tocarMusica(u8 m);
 void num6(u32 v, char *out);
@@ -28,6 +25,7 @@ void respawnLevel(void);
 void atualizarJogando(u16 botoes, u16 botoes_novos);
 
 void showTitle(void);
+void demoInterceptarControles(u16 *botoes, u16 *botoes_novos, u16 *botoesAtual);
 void titleUpdate(u16 botoes_novos);
 void showTransicao(u8 fase, u8 novoJogo);
 void transicaoUpdate(void);
