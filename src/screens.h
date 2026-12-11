@@ -4,6 +4,10 @@
 #include <genesis.h>
 #include "game_state.h"
 
+extern u8 lojaVendidos;
+extern u8 portaSaindo, portaFase;
+extern u16 portaTimer;
+
 void tocarMusica(u8 m);
 void num6(u32 v, char *out);
 void hudDraw(void);
