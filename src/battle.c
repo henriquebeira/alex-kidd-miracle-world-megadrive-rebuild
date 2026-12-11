@@ -1,5 +1,8 @@
 #include "battle.h"
 #include "screens.h"
+#include "resources.h"
+#include "level.h"
+#include "enemies.h"
 
 static Sprite *sprMao = NULL;
 static u8 batalhaFase = 0;
