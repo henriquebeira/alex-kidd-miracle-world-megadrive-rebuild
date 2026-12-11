@@ -2,11 +2,8 @@
 #include "level.h"
 #include "enemies.h"
 #include "palettes.h"
+#include "resources.h"
 
-extern const SpriteDefinition spr_alex;
-extern const SpriteDefinition spr_alex_nado_soco;
-extern const TileSet ts_mt1;
-extern const TileSet ts_mt2;
 extern const u16 pal_text[16];
 
 static const u32 goalTiles[32] = {
@@ -19,6 +16,16 @@ static const u32 goalTiles[32] = {
     0x66110000, 0x66110000, 0x66110000, 0x66100000,
     0x60000000, 0x00000000, 0x00000000, 0x00000000,
 };
+
+void carregarTilesNivel(void)
+{
+    PAL_setPalette(PAL0, (lvl_atual == 2) ? pal_level2_bg : pal_level1_bg, DMA);
+    PAL_setPalette(PAL1, pal_level1_spr, DMA);
+    PAL_setPalette(PAL2, pal_level1_spr, DMA);
+    PAL_setPalette(PAL3, pal_text, DMA);
+    VDP_loadTileSet((lvl_atual == 2) ? &ts_mt2 : &ts_mt1, 0, DMA);
+    VDP_loadTileData(goalTiles, GOAL_TILE_BASE, 4, DMA);
+}
 
 void startLevel(u8 fase, u8 novoJogo)
 {
@@ -42,12 +49,7 @@ void startLevel(u8 fase, u8 novoJogo)
 
     VDP_clearPlane(BG_A, TRUE);
     VDP_clearPlane(BG_B, TRUE);
-    PAL_setPalette(PAL0, (lvl_atual == 2) ? pal_level2_bg : pal_level1_bg, DMA);
-    PAL_setPalette(PAL1, pal_level1_spr, DMA);
-    PAL_setPalette(PAL2, pal_level1_spr, DMA);
-    PAL_setPalette(PAL3, pal_text, DMA);
-    VDP_loadTileSet((lvl_atual == 2) ? &ts_mt2 : &ts_mt1, 0, DMA);
-    VDP_loadTileData(goalTiles, GOAL_TILE_BASE, 4, DMA);
+    carregarTilesNivel();
 
     cameraReset();
     levelDrawWindow(camX >> 3, camY >> 3, goalVisible);
