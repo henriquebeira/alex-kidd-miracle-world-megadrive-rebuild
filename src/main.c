@@ -29,11 +29,8 @@ u8 goalVisible = 1;
 u16 hudScore = 0xFFFF;
 u8 hudLives = 0xFF;
 u32 hudDinheiro = 0xFFFFFFFF;
+u8 lojaVendidos = 0;
 u16 timer_fim = 0;
-u8 demoAtiva = 0;
-u16 demoIdx = 0;
-u8 demoDuracao = 0;
-u16 demoBotoes = 0;
 
 void tocarMusica(u8 m)
 {
@@ -62,6 +59,20 @@ void num6(u32 v, char *out)
         out[i] = (char)('0' + d);
     }
     out[6] = 0;
+}
+
+void numPad(u32 v, u8 width, char *out)
+{
+    char tmp[8];
+    u8 i, started = 0;
+    num6(v, tmp);
+    for (i = 0; i < width; i++)
+    {
+        char c = tmp[6 - width + i];
+        if (c != '0' || i == width - 1) started = 1;
+        out[i] = started ? c : ' ';
+    }
+    out[width] = 0;
 }
 
 int main(void)
