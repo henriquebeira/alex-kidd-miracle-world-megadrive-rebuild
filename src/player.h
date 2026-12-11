@@ -41,6 +41,17 @@ static inline s16 pos_px(pos_t p)
 #define ALEX_NADO_QUEDA_MAX 0x80
 #define ALEX_SOCO_TEMPO 10
 
+/* Caixa "?": metatiles 1, 2 e 3 do original (tiles 1-12, attr $E0,
+ * sólidos + quebráveis). Ao socar, o original usa
+ * v_questionMarkBoxIndex sobre questionMarkBoxItems.asm (ciclo
+ * [VIDA, BRACELETE, FANTASMA]); a fase 1 começa no índice 1, por
+ * isso a 1ª caixa da fase 1 dá o bracelete. O tile do canto superior
+ * esquerdo do metatile é 1, 5 ou 9. */
+#define QBOX_TILE_TOP1 1
+#define QBOX_TILE_TOP2 5
+#define QBOX_TILE_TOP3 9
+#define QBOX_INICIO_FASE1 1
+
 typedef enum {
     ALEX_NORMAL = 0,
     ALEX_NADANDO = 1,
@@ -51,18 +62,36 @@ typedef struct {
     pos_t x, y; /* canto superior esquerdo da caixa 12x24, em 8.8 */
     s16 vel_x, vel_y;
     EstadoAlex estado;
-    u16 dinheiro;
-    u8 tem_moto;
-    u8 no_chao;
-    u8 na_agua;
-    u8 olhando_esquerda;
-    u8 agachado;
-    u8 socando;
+    u32 dinheiro; /* BCD no original, teto 999999; aqui binário, teto 999999 */
+    u16 vidas; /* vidas restantes; o HUD mostra 1 dígito (teto 9) */
+    u16 tem_moto; /* comprou o Sukopako (original: v_alexActionState=7) */
+    u16 montado;  /* pilotando a moto agora */
+    u16 _pad;     /* alinha tem_po/tem_bracelete (word em endereco impar = Address Error) */
+    u16 tem_po;   /* po de teleporte (v_hasTeleportPowder) */
+    /* Bracelete (original: v_hasPowerBracelet): o Alex possui o
+     * bracelete (ainda não usado). Sobrevive à morte (só o estado de
+     * ação é resetado ao perder uma vida, baserom updateLifeLost). */
+    u16 tem_bracelete;
+    /* Bracelete ativo (original: v_alexActionState = $05,
+     * ALEX_C054_POWER_BRACELET): o soco em terra dispara a onda de
+     * choque em vez do soco corpo a corpo. Zera ao morrer e ao
+     * entrar numa fase. */
+    u16 bracelete_ativo;
+    /* Índice da caixa "?" (original: v_questionMarkBoxIndex; a fase 1
+     * começa em 1, questionMarkBoxIndexes.asm). */
+    u16 indice_caixa;
+    u16 no_chao;
+    u16 na_agua;
+    u16 olhando_esquerda;
+    u16 agachado;
+    u16 socando;
     u16 timer_soco;
     u16 timer_pulo;
     u16 timer_invencivel;
-    u16 timer_morte;
-    u8 frame_anim;
+    u16 timer_tremendo;
+    u16 timer_morte;   /* congelamento pos-morte (30 frames) */
+    u16 morte_sem_fantasma; /* caiu do mapa: sem animacao de fantasma */
+    u16 frame_anim;
     u16 timer_anim;
 } Jogador;
 

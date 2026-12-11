@@ -39,6 +39,9 @@ def parse_asm(path, consts=None):
                     if t.startswith('$'):
                         mem[cur_addr] = int(t[1:], 16)
                         cur_addr += 1
+                    elif t.startswith('-$'):
+                        mem[cur_addr] = (-int(t[2:], 16)) & 0xFF
+                        cur_addr += 1
                     elif t.startswith('"'):
                         for ch in t.strip('"'):
                             mem[cur_addr] = ord(ch)

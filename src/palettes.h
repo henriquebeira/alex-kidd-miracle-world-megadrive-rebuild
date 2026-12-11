@@ -10,5 +10,6 @@
 
 extern const u16 pal_level1_bg[16];
 extern const u16 pal_level1_spr[16];
+extern const u16 pal_level2_bg[16];
 
 #endif

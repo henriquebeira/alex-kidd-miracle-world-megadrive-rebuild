@@ -140,7 +140,8 @@ def render_title_sprites(pal_spr_rgb):
     for label, ex, ey in sprites:
         d = desc_at(labels, mem, label)
         patterns = frame_tiles(d[0] - 0x80, mem)
-        rgba, bbox = render_sprite_frame(d, patterns, pal_spr_rgb)
+        rgba, bbox = render_sprite_frame(d, patterns, pal_spr_rgb,
+                                         cell=40)
         out.append((rgba, ex - 8, ey - 4))
         print(f'  sprite título {label}: entidade ({ex},{ey}), bbox {bbox}')
     # Janken (figura grande, 21 peças, tiles de janken.bin)
@@ -262,7 +263,34 @@ def main():
             spx[x, y] = idx[opx[x, y]]
     out2 = os.path.join(ROOT, 'res', 'title_screen.png')
     scr_p.save(out2)
+    # Overlay so com o vermelho das letras do logo (regiao SMS
+    # cols 7-20, linhas 2-13 -> MD x 88-200, y 32-128): o ciclo
+    # de cores roda numa paleta separada e nao pisca o vermelho
+    # do personagem nas fotinhas.
+    red = idx[(255, 0, 0)]
+    logo = Image.new('P', (168, 112), 0)
+    logo.putpalette([0, 0, 0, 255, 0, 0] + [0] * (256 * 3 - 6))
+    lpx = logo.load()
+    for y in range(112):
+        for x in range(168):
+            mx, my = 80 + x, 24 + y
+            if mx >= 88 and spx[mx, my] in (red, idx[(182, 0, 0)]) and \
+               (mx < 216 or (52 <= my < 108 and mx < 244)):
+                lpx[x, y] = 1
+    logo.save(os.path.join(ROOT, 'res', 'title_logo.png'))
+    print('  res/title_logo.png escrito (overlay do logo)')
     print(f'  res/title_screen.png escrito (320x224, {len(colors)} cores)')
+    cenas = [(24, 2, 12, 7), (14, 16, 16, 6), (4, 2, 7, 8),
+             (27, 9, 9, 12), (4, 10, 12, 16), (17, 22, 17, 3)]
+    for k in range(6):
+        st = scr_p.copy()
+        sp = st.load()
+        for (cx, cy, cw, ch) in cenas[k:]:
+            for yy in range(cy * 8, (cy + ch) * 8):
+                for xx in range(cx * 8, (cx + cw) * 8):
+                    sp[xx, yy] = 0
+        st.save(os.path.join(ROOT, 'res', 'title_stage%d.png' % k))
+    print('  res/title_stage0..5.png escritos')
     # estatísticas de uso de tiles (para dimensionar o VRAM no MD)
     usados = sorted({t for row in grid for (t, a) in row if t})
     print(f'  tiles referenciados: {len(usados)}, máx ${usados[-1]:02X}')

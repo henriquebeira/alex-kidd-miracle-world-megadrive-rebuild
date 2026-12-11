@@ -1,5 +1,7 @@
 /* Gerado por tools/extract.py. Frames 32x32, âncora (8,4).
  * Ordem dos frames no PNG = índice do frame no sprite SGDK.
+ * Os defines ITEM_* (res/items.png) são escritos por
+ * tools/items.py — rode-o depois do extract.py.
  */
 #ifndef SPRITES_DATA_H
 #define SPRITES_DATA_H
@@ -22,6 +24,12 @@
 #define ALEX_SWIM_R1 14  /* colisão 36 */
 #define ALEX_SWIM_L0 15  /* colisão 28 */
 #define ALEX_SWIM_L1 16  /* colisão 28 */
+#define ALEX_DEAD0 17  /* colisão 0 */
+#define ALEX_DEAD1 18  /* colisão 0 */
+#define ALEX_DEAD2 19  /* colisão 0 */
+#define ALEX_MOTO0 20  /* colisão 60 */
+#define ALEX_MOTO1 21  /* colisão 60 */
+#define ALEX_MOTO_AIR 22  /* colisão 64 */
 
 /* Inimigos (res/enemies.png) */
 #define ENEMY_BIRD_L0 0  /* colisão 84 */
@@ -32,5 +40,24 @@
 #define ENEMY_KILLER_L1 5  /* colisão 120 */
 #define ENEMY_MERMAN_L0 6  /* colisão 92 */
 #define ENEMY_MERMAN_L1 7  /* colisão 92 */
+#define ENEMY_BUBBLE_0 8  /* colisão 136 */
+#define ENEMY_BUBBLE_1 9  /* colisão 136 */
+#define ENEMY_MONEYBAG_BIG 10  /* colisão 108 */
+#define ENEMY_MONEYBAG_SMALL 11  /* colisão 108 */
+#define ENEMY_SCORPION_L0 12  /* colisão 100 */
+#define ENEMY_SCORPION_L1 13  /* colisão 100 */
+#define ENEMY_FROG_STILL 14  /* colisão 152 */
+#define ENEMY_FROG_JUMP 15  /* colisão 152 */
+
+
+/* Itens (res/items.png, gerado por tools/items.py) */
+#define ITEM_BRACELETE 0
+#define ITEM_VIDA 1
+#define ITEM_FANTASMA_ESQ0 2
+#define ITEM_FANTASMA_ESQ1 3
+#define ITEM_FANTASMA_DIR0 4
+#define ITEM_FANTASMA_DIR1 5
+#define ITEM_SHOCK_DIR 6
+#define ITEM_SHOCK_ESQ 7
 
 #endif
