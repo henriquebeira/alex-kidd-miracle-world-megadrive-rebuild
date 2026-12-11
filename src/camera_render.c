@@ -2,10 +2,12 @@
 #include "level.h"
 #include "sprites_data.h"
 
-#define CAM_X_DIR   144
-#define CAM_X_ESQ   96
-#define CAM_Y_DESCE 88
-#define CAM_Y_AGUA  1520
+#define CAM_X_DIR        144
+#define CAM_X_ESQ        96
+#define CAM_X_AGUA_DIR   160
+#define CAM_X_AGUA_ESQ   112
+#define CAM_Y_DESCE      88
+#define CAM_Y_AGUA       1520
 
 static void cameraSync(void)
 {
@@ -34,19 +36,21 @@ void cameraUpdate(void)
     s16 sx = ax - camX;
     s16 sy = ay - camY + WIN_OFF_Y;
     s16 camMaxX = (lvl_atual == 2) ? CAM_MAX_X : ((camY >= CAM_Y_AGUA) ? CAM_MAX_X : 0);
+    s16 limDir = jog.na_agua ? CAM_X_AGUA_DIR : CAM_X_DIR;
+    s16 limEsq = jog.na_agua ? CAM_X_AGUA_ESQ : CAM_X_ESQ;
 
-    if (jog.vel_x > 0 && sx >= (jog.na_agua ? 128 : CAM_X_DIR) && camX < camMaxX)
+    if (jog.vel_x > 0 && sx >= limDir && camX < camMaxX)
     {
         camX_fp += jog.vel_x;
         if (camX_fp > ((pos_t)camMaxX << 8)) camX_fp = ((pos_t)camMaxX << 8);
     }
-    else if (lvl_atual == 1 && jog.vel_x < 0 && sx < (jog.na_agua ? 128 : CAM_X_ESQ) && camX > 0)
+    else if (lvl_atual == 1 && jog.vel_x < 0 && sx < limEsq && camX > 0)
     {
         camX_fp += jog.vel_x;
         if (camX_fp < 0) camX_fp = 0;
     }
 
-    if (lvl_atual == 1 && jog.vel_y > 0 && sy > (jog.na_agua ? 104 : CAM_Y_DESCE) && camY < CAM_MAX_Y)
+    if (lvl_atual == 1 && jog.vel_y > 0 && sy > (jog.na_agua ? 120 : CAM_Y_DESCE) && camY < CAM_MAX_Y)
     {
         pos_t passo_y = jog.vel_y;
         if (!jog.na_agua && sy > 136) passo_y += 0x200;
@@ -54,10 +58,10 @@ void cameraUpdate(void)
         if (camY_fp > ((pos_t)CAM_MAX_Y << 8)) camY_fp = ((pos_t)CAM_MAX_Y << 8);
     }
 
-    if (lvl_atual == 1 && jog.na_agua && jog.vel_y < 0 && sy < 104 && camY > 0)
+    if (lvl_atual == 1 && jog.na_agua && jog.vel_y < 0 && sy < 56 && camY > CAM_Y_AGUA)
     {
         camY_fp += jog.vel_y;
-        if (camY_fp < 0) camY_fp = 0;
+        if (camY_fp < ((pos_t)CAM_Y_AGUA << 8)) camY_fp = ((pos_t)CAM_Y_AGUA << 8);
     }
 
     cameraSync();
