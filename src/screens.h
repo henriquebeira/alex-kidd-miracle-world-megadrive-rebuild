@@ -9,6 +9,7 @@
 #include "enemies.h"
 #include "sprites_data.h"
 
+extern Sprite *sprGoal;
 extern u8 lojaVendidos;
 extern u8 demoAtiva;
 
@@ -19,6 +20,7 @@ void hudDraw(void);
 void cameraReset(void);
 void cameraUpdate(void);
 void alexSpriteUpdate(void);
+void goalSpriteUpdate(void);
 void carregarTilesNivel(void);
 void startLevel(u8 fase, u8 novoJogo);
 void respawnLevel(void);
