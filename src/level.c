@@ -265,7 +265,8 @@ void levelScrollWindow(s16 camTx, s16 camTy, u8 goalVisible)
 
     stampGoal(camTx, camTy, goalVisible);
 
-    VDP_setTileMapDataRect(BG_A, winBuf, 0, win_vram_y, WIN_W, WIN_H, WIN_W, DMA);
+    VDP_setTileMapDataRect(BG_A, winBuf, 0, win_vram_y, WIN_W, WIN_H, WIN_W, DMA_QUEUE);
     winCamTx = camTx;
     winCamTy = camTy;
 }
+
