@@ -2,11 +2,11 @@
 #include "level.h"
 #include "sprites_data.h"
 
-#define CAM_X_DIR        144
+#define CAM_X_DIR        136
 #define CAM_X_ESQ        96
-#define CAM_X_AGUA_DIR   160
-#define CAM_X_AGUA_ESQ   112
-#define CAM_Y_DESCE      88
+#define CAM_X_AGUA_DIR   128
+#define CAM_X_AGUA_ESQ   80
+#define CAM_Y_DESCE      80
 #define CAM_Y_AGUA       1520
 
 static void cameraSync(void)
@@ -17,8 +17,8 @@ static void cameraSync(void)
 
 void cameraReset(void)
 {
-    s16 tx = pos_px(jog.x) - 160;
-    s16 ty = pos_px(jog.y) - 104;
+    s16 tx = pos_px(jog.x) - 136;
+    s16 ty = pos_px(jog.y) - 96;
     if (tx < 0) tx = 0;
     if (tx > CAM_MAX_X) tx = CAM_MAX_X;
     if (ty < 0) ty = 0;
@@ -39,25 +39,33 @@ void cameraUpdate(void)
     s16 limDir = jog.na_agua ? CAM_X_AGUA_DIR : CAM_X_DIR;
     s16 limEsq = jog.na_agua ? CAM_X_AGUA_ESQ : CAM_X_ESQ;
 
+    /* Movimento horizontal */
     if (jog.vel_x > 0 && sx >= limDir && camX < camMaxX)
     {
-        camX_fp += jog.vel_x;
+        pos_t passo_x = jog.vel_x;
+        if (sx > limDir + 8) passo_x += (pos_t)(sx - (limDir + 8)) << 5;
+        camX_fp += passo_x;
         if (camX_fp > ((pos_t)camMaxX << 8)) camX_fp = ((pos_t)camMaxX << 8);
     }
     else if (lvl_atual == 1 && jog.vel_x < 0 && sx < limEsq && camX > 0)
     {
-        camX_fp += jog.vel_x;
+        pos_t passo_x = jog.vel_x;
+        if (sx < limEsq - 8) passo_x -= (pos_t)((limEsq - 8) - sx) << 5;
+        camX_fp += passo_x;
         if (camX_fp < 0) camX_fp = 0;
     }
 
-    if (lvl_atual == 1 && jog.vel_y > 0 && sy > (jog.na_agua ? 120 : CAM_Y_DESCE) && camY < CAM_MAX_Y)
+    /* Movimento vertical (descida rápida acompanhando queda livre) */
+    if (lvl_atual == 1 && jog.vel_y > 0 && sy > (jog.na_agua ? 112 : CAM_Y_DESCE) && camY < CAM_MAX_Y)
     {
         pos_t passo_y = jog.vel_y;
-        if (!jog.na_agua && sy > 136) passo_y += 0x200;
+        s16 ref_y = jog.na_agua ? 112 : 96;
+        if (sy > ref_y) passo_y += (pos_t)(sy - ref_y) << 6;
         camY_fp += passo_y;
         if (camY_fp > ((pos_t)CAM_MAX_Y << 8)) camY_fp = ((pos_t)CAM_MAX_Y << 8);
     }
 
+    /* Subida na água sem revelar o céu acima da superfície */
     if (lvl_atual == 1 && jog.na_agua && jog.vel_y < 0 && sy < 56 && camY > CAM_Y_AGUA)
     {
         camY_fp += jog.vel_y;
