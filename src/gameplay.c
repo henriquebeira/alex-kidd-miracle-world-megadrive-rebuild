@@ -80,8 +80,8 @@ void atualizarJogando(u16 botoes, u16 botoes_novos)
     if (lvl_atual == 2 && pos_px(jog.x) < camX) jog.x = ((pos_t)camX) << 8;
     ctx = camX >> 3; cty = camY >> 3;
     levelScrollWindow(ctx, cty, goalVisible);
-    VDP_setHorizontalScroll(BG_A, -(camX & 7));
-    VDP_setVerticalScroll(BG_A, camY & 7);
+    VDP_setHorizontalScroll(BG_A, -camX);
+    VDP_setVerticalScroll(BG_A, camY);
 
     inimigosUpdate(&jog, camX, camY, &score);
     alexSpriteUpdate();
