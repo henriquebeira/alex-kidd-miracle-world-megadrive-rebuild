@@ -85,6 +85,7 @@ void atualizarJogando(u16 botoes, u16 botoes_novos)
 
     inimigosUpdate(&jog, camX, camY, &score);
     alexSpriteUpdate();
+    goalSpriteUpdate();
     hudDraw();
 
     if (goalVisible && pos_px(jog.x) < lvl_goal_x + 20 && pos_px(jog.x) + ALEX_W > lvl_goal_x - 4 &&
@@ -93,9 +94,12 @@ void atualizarJogando(u16 botoes, u16 botoes_novos)
         if (lvl_atual == 2) showBatalha();
         else
         {
-            score += 1000; goalVisible = 0; hudDraw();
-            levelDrawWindow(ctx, cty, goalVisible);
-            timer_fim = 30; estado = ESTADO_FIM_FASE;
+            score += 1000;
+            goalVisible = 0;
+            goalSpriteUpdate();
+            hudDraw();
+            timer_fim = 30;
+            estado = ESTADO_FIM_FASE;
         }
     }
 }
