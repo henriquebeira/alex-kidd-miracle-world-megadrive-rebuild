@@ -53,8 +53,8 @@ void startLevel(u8 fase, u8 novoJogo)
 
     cameraReset();
     levelDrawWindow(camX >> 3, camY >> 3, goalVisible);
-    VDP_setHorizontalScroll(BG_A, -(camX & 7));
-    VDP_setVerticalScroll(BG_A, camY & 7);
+    VDP_setHorizontalScroll(BG_A, -camX);
+    VDP_setVerticalScroll(BG_A, camY);
     hudDraw();
 
     if (sprAlex) SPR_releaseSprite(sprAlex);
@@ -82,5 +82,7 @@ void respawnLevel(void)
     inimigosInit();
     cameraReset();
     levelDrawWindow(camX >> 3, camY >> 3, goalVisible);
+    VDP_setHorizontalScroll(BG_A, -camX);
+    VDP_setVerticalScroll(BG_A, camY);
     tocarMusica(2);
 }
