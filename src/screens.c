@@ -1,6 +1,8 @@
 #include "screens.h"
 #include "demo1_data.h"
 
+extern const u16 pal_text[16];
+
 static const Image *tituloEtapas[6] = {
     &img_titulo_stage0, &img_titulo_stage1, &img_titulo_stage2,
     &img_titulo_stage3, &img_titulo_stage4, &img_titulo_stage5
@@ -38,10 +40,11 @@ static u8 continueFeito = 0;
 
 static void tituloDesenharStageSelect(void)
 {
+    PAL_setPalette(PAL3, pal_text, DMA);
     VDP_setTextPalette(PAL3);
-    VDP_drawText("  STAGE SELECT: PHASE 1  ", 7, 25);
+    VDP_drawTextBG(BG_B, "  STAGE SELECT: PHASE 1  ", 7, 25);
     if (stageSelectFase == 2)
-        VDP_drawText("  STAGE SELECT: PHASE 2  ", 7, 25);
+        VDP_drawTextBG(BG_B, "  STAGE SELECT: PHASE 2  ", 7, 25);
 }
 
 void showTitle(void)
@@ -68,6 +71,8 @@ void showTitle(void)
     inimigosRelease();
 
     PAL_setPalette(PAL0, img_titulo.palette->data, DMA);
+    PAL_setPalette(PAL3, pal_text, DMA);
+    VDP_setTextPalette(PAL3);
     tituloLogoIdx = 16 + 1;
     PAL_setColor(tituloLogoIdx, tituloLogoCores[0]);
     tituloLogoTimer = 0;
@@ -322,11 +327,11 @@ void gameOverUpdate(u16 botoes, u16 botoes_novos)
             jog.dinheiro -= 400;
             continueFeito = 1;
             timer_fim = 180;
-            VDP_drawText("CONTINUE MODE", 13, 14);
-            XGM2_playPCM(sfx_powerup, sizeof(sfx_powerup), SOUND_PCM_CH3);
-            return;
-        }
-    }
+VDP_drawText("CONTINUE MODE", 13, 14);
+XGM2_playPCM(sfx_powerup, sizeof(sfx_powerup), SOUND_PCM_CH3);
+return;
+}
+}
 else if (!(botoes & BUTTON_UP))
 {
 continueContagem = 0;
