@@ -61,6 +61,11 @@ static void sistemaLimparTudo(void)
     VDP_clearPlane(BG_A, TRUE);
     VDP_clearPlane(BG_B, TRUE);
 
+    /* Recarrega a fonte padrão do SGDK apagada pela limpeza da VRAM */
+    VDP_loadFont(&font_default, DMA);
+    PAL_setPalette(PAL3, pal_text, DMA);
+    VDP_setTextPalette(PAL3);
+
     SPR_end();
     SPR_init();
     sprAlex = NULL;
@@ -82,7 +87,6 @@ static void sistemaLimparTudo(void)
     botoesAtual = 0;
     estado = ESTADO_TITULO;
 
-    VDP_setTextPalette(PAL3);
     VDP_setEnable(TRUE);
 
     SYS_enableInts();
