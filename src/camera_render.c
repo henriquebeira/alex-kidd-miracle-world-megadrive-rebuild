@@ -45,7 +45,6 @@ void cameraUpdate(void)
     s16 limDir = jog.na_agua ? CAM_X_AGUA_DIR : CAM_X_DIR;
     s16 limEsq = jog.na_agua ? CAM_X_AGUA_ESQ : CAM_X_ESQ;
 
-    /* Movimento horizontal */
     if (jog.vel_x > 0 && sx >= limDir && camX < camMaxX)
     {
         pos_t passo_x = jog.vel_x;
@@ -61,7 +60,6 @@ void cameraUpdate(void)
         if (camX_fp < 0) camX_fp = 0;
     }
 
-    /* Movimento vertical (descida rápida acompanhando queda livre) */
     if (lvl_atual == 1 && jog.vel_y > 0 && sy > (jog.na_agua ? 112 : CAM_Y_DESCE) && camY < CAM_MAX_Y)
     {
         pos_t passo_y = jog.vel_y;
@@ -71,7 +69,6 @@ void cameraUpdate(void)
         if (camY_fp > ((pos_t)CAM_MAX_Y << 8)) camY_fp = ((pos_t)CAM_MAX_Y << 8);
     }
 
-    /* Subida na água sem revelar o céu acima da superfície */
     if (lvl_atual == 1 && jog.na_agua && jog.vel_y < 0 && sy < 56 && camY > CAM_Y_AGUA)
     {
         camY_fp += jog.vel_y;
@@ -79,6 +76,27 @@ void cameraUpdate(void)
     }
 
     cameraSync();
+}
+
+void goalSpriteUpdate(void)
+{
+    if (!sprGoal) return;
+    if (!goalVisible || lvl_atual != 1)
+    {
+        SPR_setVisibility(sprGoal, HIDDEN);
+        return;
+    }
+
+    s16 sx = lvl_goal_x - camX;
+    s16 sy = lvl_goal_y - camY + WIN_OFF_Y;
+    if (sx < -16 || sx >= 320 || sy < -16 || sy >= 224)
+    {
+        SPR_setVisibility(sprGoal, HIDDEN);
+        return;
+    }
+
+    SPR_setPosition(sprGoal, sx, sy);
+    SPR_setVisibility(sprGoal, VISIBLE);
 }
 
 void alexSpriteUpdate(void)
