@@ -17,11 +17,6 @@ static const u32 goalTiles[32] = {
     0x60000000, 0x00000000, 0x00000000, 0x00000000,
 };
 
-static const u32 blackMaskTile[8] = {
-    0x22222222, 0x22222222, 0x22222222, 0x22222222,
-    0x22222222, 0x22222222, 0x22222222, 0x22222222
-};
-
 void carregarTilesNivel(void)
 {
     PAL_setPalette(PAL0, (lvl_atual == 2) ? pal_level2_bg : pal_level1_bg, DMA);
@@ -30,13 +25,8 @@ void carregarTilesNivel(void)
     PAL_setPalette(PAL3, pal_text, DMA);
     VDP_loadTileSet((lvl_atual == 2) ? &ts_mt2 : &ts_mt1, 0, DMA);
     VDP_loadTileData(goalTiles, GOAL_TILE_BASE, 4, DMA);
-    VDP_loadTileData(blackMaskTile, GOAL_TILE_BASE + 4, 1, DMA);
-
     VDP_setHorizontalScroll(BG_B, 0);
     VDP_setVerticalScroll(BG_B, 0);
-    VDP_fillTileMapRect(BG_B,
-                        TILE_ATTR_FULL(PAL3, TRUE, FALSE, FALSE, GOAL_TILE_BASE + 4),
-                        0, 0, 40, win_vram_y);
 }
 
 void startLevel(u8 fase, u8 novoJogo)
