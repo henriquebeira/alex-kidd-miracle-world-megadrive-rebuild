@@ -181,14 +181,14 @@ static void drawRowRing(s16 camTx, s16 ty, u8 goalVisible)
 
     if (vx0 + WIN_W <= 64)
     {
-        VDP_setTileMapDataRect(BG_A, lineBuf, vx0, vy, WIN_W, 1, WIN_W, DMA_QUEUE);
+        VDP_setTileMapDataRect(BG_A, lineBuf, vx0, vy, WIN_W, 1, WIN_W, CPU);
     }
     else
     {
         u16 part1 = 64 - vx0;
         u16 part2 = WIN_W - part1;
-        VDP_setTileMapDataRect(BG_A, lineBuf, vx0, vy, part1, 1, WIN_W, DMA_QUEUE);
-        VDP_setTileMapDataRect(BG_A, &lineBuf[part1], 0, vy, part2, 1, WIN_W, DMA_QUEUE);
+        VDP_setTileMapDataRect(BG_A, lineBuf, vx0, vy, part1, 1, WIN_W, CPU);
+        VDP_setTileMapDataRect(BG_A, &lineBuf[part1], 0, vy, part2, 1, WIN_W, CPU);
     }
 }
 
@@ -203,14 +203,14 @@ static void drawColRing(s16 tx, s16 camTy, u8 goalVisible)
 
     if (vy0 + WIN_H <= 32)
     {
-        VDP_setTileMapDataRect(BG_A, colBuf, vx, vy0, 1, WIN_H, 1, DMA_QUEUE);
+        VDP_setTileMapDataRect(BG_A, colBuf, vx, vy0, 1, WIN_H, 1, CPU);
     }
     else
     {
         u16 part1 = 32 - vy0;
         u16 part2 = WIN_H - part1;
-        VDP_setTileMapDataRect(BG_A, colBuf, vx, vy0, 1, part1, 1, DMA_QUEUE);
-        VDP_setTileMapDataRect(BG_A, &colBuf[part1], vx, 0, 1, part2, 1, DMA_QUEUE);
+        VDP_setTileMapDataRect(BG_A, colBuf, vx, vy0, 1, part1, 1, CPU);
+        VDP_setTileMapDataRect(BG_A, &colBuf[part1], vx, 0, 1, part2, 1, CPU);
     }
 }
 
