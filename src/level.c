@@ -159,31 +159,21 @@ void levelGetCamTile(s16 *camTx, s16 *camTy)
     *camTy = winCamTy;
 }
 
-static inline u16 cellForGoalAware(s16 tx, s16 ty, u8 goalVisible)
+static inline u16 cellFor(s16 tx, s16 ty)
 {
-    if (goalVisible && lvl_atual == 1)
-    {
-        s16 gx = lvl_goal_x >> 3;
-        s16 gy = lvl_goal_y >> 3;
-        if ((tx == gx || tx == gx + 1) && (ty == gy || ty == gy + 1))
-        {
-            u16 off = (u16)(((ty - gy) << 1) + (tx - gx));
-            return TILE_ATTR_FULL(PAL1, 0, 0, 0, GOAL_TILE_BASE + off);
-        }
-    }
     u8 tile = levelTileAt(tx, ty);
     u8 attr = levelAttrAt(tx, ty);
     return TILE_ATTR_FULL(PAL0, 0, (attr >> 2) & 1, (attr >> 1) & 1, tile);
 }
 
-static void drawRowRing(s16 camTx, s16 ty, u8 goalVisible)
+static void drawRowRing(s16 camTx, s16 ty)
 {
     s16 dx;
     u16 vy = (u16)((ty + win_vram_y) & 31);
     u16 vx0 = (u16)(camTx & 63);
 
     for (dx = 0; dx < WIN_W; dx++)
-        lineBuf[dx] = cellForGoalAware(camTx + dx, ty, goalVisible);
+        lineBuf[dx] = cellFor(camTx + dx, ty);
 
     if (vx0 + WIN_W <= 64)
     {
@@ -198,7 +188,7 @@ static void drawRowRing(s16 camTx, s16 ty, u8 goalVisible)
     }
 }
 
-static void drawColRing(s16 tx, s16 camTy, u8 goalVisible)
+static void drawColRing(s16 tx, s16 camTy)
 {
     s16 dy;
     s16 winH = currentWinH();
@@ -206,7 +196,7 @@ static void drawColRing(s16 tx, s16 camTy, u8 goalVisible)
     u16 vy0 = (u16)((camTy + win_vram_y) & 31);
 
     for (dy = 0; dy < winH; dy++)
-        colBuf[dy] = cellForGoalAware(tx, camTy + dy, goalVisible);
+        colBuf[dy] = cellFor(tx, camTy + dy);
 
     if (vy0 + winH <= 32)
     {
@@ -225,6 +215,7 @@ void levelDrawWindow(s16 camTx, s16 camTy, u8 goalVisible)
 {
     s16 dy;
     s16 winH = currentWinH();
+    (void)goalVisible;
 
     if (camTx < 0) camTx = 0;
     if (camTx > lvl_w - 40) camTx = lvl_w - 40;
@@ -232,7 +223,7 @@ void levelDrawWindow(s16 camTx, s16 camTy, u8 goalVisible)
     if (camTy > lvl_h - 28) camTy = (lvl_h > 28) ? lvl_h - 28 : 0;
 
     for (dy = 0; dy < winH; dy++)
-        drawRowRing(camTx, camTy + dy, goalVisible);
+        drawRowRing(camTx, camTy + dy);
 
     winCamTx = camTx;
     winCamTy = camTy;
@@ -242,6 +233,7 @@ void levelScrollWindow(s16 camTx, s16 camTy, u8 goalVisible)
 {
     s16 dx, dy;
     s16 winH = currentWinH();
+    (void)goalVisible;
 
     if (camTx < 0) camTx = 0;
     if (camTx > lvl_w - 40) camTx = lvl_w - 40;
@@ -264,14 +256,14 @@ void levelScrollWindow(s16 camTx, s16 camTy, u8 goalVisible)
     }
 
     if (dy == 1)
-        drawRowRing(camTx, camTy + winH - 1, goalVisible);
+        drawRowRing(camTx, camTy + winH - 1);
     else if (dy == -1)
-        drawRowRing(camTx, camTy, goalVisible);
+        drawRowRing(camTx, camTy);
 
     if (dx == 1)
-        drawColRing(camTx + WIN_W - 1, camTy, goalVisible);
+        drawColRing(camTx + WIN_W - 1, camTy);
     else if (dx == -1)
-        drawColRing(camTx, camTy, goalVisible);
+        drawColRing(camTx, camTy);
 
     winCamTx = camTx;
     winCamTy = camTy;
