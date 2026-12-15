@@ -77,6 +77,7 @@ void respawnLevel(void)
     jog.indice_caixa = (lvl_atual == 2) ? 2 : 1;
     jog.timer_invencivel = 120;
 
+    VDP_clearPlane(BG_A, TRUE);
     levelReset();
     inimigosRelease();
     inimigosInit();
