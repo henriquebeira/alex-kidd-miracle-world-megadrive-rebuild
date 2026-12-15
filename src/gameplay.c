@@ -47,13 +47,13 @@ void atualizarJogando(u16 botoes, u16 botoes_novos)
 
     /* Lógica de morte e respawn */
     framesMorte = (jog.estado == ALEX_MORTO) ? (framesMorte + 1) : 0;
-    if (framesMorte > 360) jog.morte_sem_fantasma = 1;
+    if (framesMorte > 180) jog.morte_sem_fantasma = 1;
     if (jog.estado == ALEX_MORTO && jog.timer_morte == 29) { XGM2_stop(); musicaAtual = 0; }
     if (jog.estado == ALEX_MORTO && jog.timer_morte == 1 && !jog.morte_sem_fantasma)
         XGM2_playPCM(sfx_morte, sizeof(sfx_morte), SOUND_PCM_CH3);
 
     if (jog.estado == ALEX_MORTO && jog.timer_morte == 0 &&
-        (jog.morte_sem_fantasma || pos_px(jog.y) < camY - 44 || pos_px(jog.y) < 0))
+        (jog.morte_sem_fantasma || pos_px(jog.y) < camY - 24 || pos_px(jog.y) < 0))
     {
         if (jog.vidas > 0) { jog.vidas--; hudDraw(); }
         if (jog.vidas == 0) { showGameOver(); return; }
