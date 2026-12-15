@@ -19,6 +19,7 @@ EstadoJogo estado = ESTADO_TITULO;
 Jogador jog;
 Sprite *sprAlex = NULL;
 Sprite *sprAlexSoco = NULL;
+Sprite *sprGoal = NULL;
 pos_t camX_fp = 0, camY_fp = 0;
 s16 camX = 0, camY = 0;
 u16 botoesAtual = 0;
@@ -37,24 +38,19 @@ static void sistemaLimparTudo(void)
 
     SYS_disableInts();
 
-    /* Para áudio e reinicia Z80 (XGM2), FM (YM2612) e PSG */
     XGM2_stop();
     Z80_loadDriver(Z80_DRIVER_XGM2, TRUE);
     YM2612_reset();
     PSG_reset();
 
-    /* Desliga exibição durante limpeza para evitar lixo visual no reset */
     VDP_setEnable(FALSE);
 
-    /* Zera paletas (CRAM) */
     for (i = 0; i < 64; i++)
         PAL_setColor(i, 0x0000);
 
-    /* Zera VRAM completa (64 KB) */
     DMA_doVRamFill(0, 0xFFFF, 0, 1);
     VDP_waitDMACompletion();
 
-    /* Restaura configuração padrão de planos e resolução */
     VDP_setScreenWidth320();
     VDP_setScreenHeight224();
     VDP_setPlaneSize(64, 32, TRUE);
@@ -65,13 +61,12 @@ static void sistemaLimparTudo(void)
     VDP_clearPlane(BG_A, TRUE);
     VDP_clearPlane(BG_B, TRUE);
 
-    /* Reinicia engine de sprites e ponteiros globais */
     SPR_end();
     SPR_init();
     sprAlex = NULL;
     sprAlexSoco = NULL;
+    sprGoal = NULL;
 
-    /* Zera variáveis globais de estado */
     musicaAtual = 0;
     score = 0;
     goalVisible = 1;
