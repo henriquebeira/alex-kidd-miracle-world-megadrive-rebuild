@@ -18,6 +18,8 @@ static u16 tituloTimer = 0x01D0;
 static u8 tituloLogoPasso = 0;
 static u8 tituloCena = 0;
 static u8 tituloCenaTimer = 0;
+static u8 stageSelectAtivo = 0;
+static u8 stageSelectFase = 1;
 
 u8 demoAtiva = 0;
 static u16 demoIdx = 0;
@@ -34,11 +36,21 @@ static Sprite *sprTransSeta = NULL;
 static u8 continueContagem = 0;
 static u8 continueFeito = 0;
 
+static void tituloDesenharStageSelect(void)
+{
+    VDP_setTextPalette(PAL3);
+    VDP_drawText("  STAGE SELECT: PHASE 1  ", 7, 25);
+    if (stageSelectFase == 2)
+        VDP_drawText("  STAGE SELECT: PHASE 2  ", 7, 25);
+}
+
 void showTitle(void)
 {
     u8 i;
     (void)tituloEtapas;
     demoAtiva = 0;
+    stageSelectAtivo = 0;
+    stageSelectFase = 1;
     musicaAtual = 0;
     XGM2_stop();
     tituloTimer = 0x01D0;
@@ -82,7 +94,7 @@ void demoInterceptarControles(u16 *botoes, u16 *botoes_novos, u16 *botoesAtual)
 {
     if (!demoAtiva) return;
 
-    if (*botoes_novos & (BUTTON_A | BUTTON_B | BUTTON_START))
+    if (*botoes_novos & (BUTTON_B | BUTTON_START))
     {
         showTitle();
         return;
@@ -140,7 +152,31 @@ void titleUpdate(u16 botoes_novos)
         PAL_setColor(tituloLogoIdx, tituloLogoCores[tituloLogoPasso]);
     }
 
-    if (botoes_novos & (BUTTON_START | BUTTON_A | BUTTON_B))
+    if (stageSelectAtivo)
+    {
+        if (botoes_novos & (BUTTON_UP | BUTTON_DOWN | BUTTON_LEFT | BUTTON_RIGHT))
+        {
+            stageSelectFase = (stageSelectFase == 1) ? 2 : 1;
+            tituloDesenharStageSelect();
+            XGM2_playPCM(sfx_texto, sizeof(sfx_texto), SOUND_PCM_CH2);
+        }
+        else if (botoes_novos & (BUTTON_START | BUTTON_B))
+        {
+            showTransicao(stageSelectFase, 1);
+        }
+        return;
+    }
+
+    if ((botoesAtual & BUTTON_A) && (botoes_novos & BUTTON_START))
+    {
+        stageSelectAtivo = 1;
+        stageSelectFase = 1;
+        tituloDesenharStageSelect();
+        XGM2_playPCM(sfx_powerup, sizeof(sfx_powerup), SOUND_PCM_CH3);
+        return;
+    }
+
+    if ((botoes_novos & BUTTON_B) || ((botoes_novos & BUTTON_START) && !(botoesAtual & BUTTON_A)))
     {
         showTransicao(1, 1);
     }
@@ -291,11 +327,10 @@ void gameOverUpdate(u16 botoes, u16 botoes_novos)
             return;
         }
     }
-    else if (!(botoes & BUTTON_UP))
-    {
-        continueContagem = 0;
-    }
-
-    if (timer_fim > 0) timer_fim--;
-    else showTitle();
+else if (!(botoes & BUTTON_UP))
+{
+continueContagem = 0;
+}
+if (timer_fim > 0) timer_fim--;
+else showTitle();
 }
