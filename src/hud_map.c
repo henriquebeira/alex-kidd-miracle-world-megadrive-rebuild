@@ -143,8 +143,8 @@ static void exitMap(void)
     ctx = camX >> 3;
     cty = camY >> 3;
     levelDrawWindow(ctx, cty, goalVisible);
-    VDP_setHorizontalScroll(BG_A, -(camX & 7));
-    VDP_setVerticalScroll(BG_A, camY & 7);
+    VDP_setHorizontalScroll(BG_A, -camX);
+    VDP_setVerticalScroll(BG_A, camY);
 
     hudResetCache();
     hudDraw();
