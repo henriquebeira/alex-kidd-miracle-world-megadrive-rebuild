@@ -17,6 +17,9 @@ s16 win_off_y = 16;
 static const u8 *lvl_tiles = level1_tiles;
 static const u8 *lvl_attrs = level1_attrs;
 
+static u16 lineBuf[WIN_W];
+static u16 colBuf[WIN_H];
+
 void levelSet(u8 fase)
 {
     lvl_atual = fase;
@@ -38,8 +41,6 @@ void levelSet(u8 fase)
     }
     levelReset();
 }
-
-static u16 winBuf[WIN_W * WIN_H];
 
 static u8 isBroken(s16 tx, s16 ty)
 {
@@ -125,9 +126,7 @@ void levelBreakTile(s16 tx, s16 ty)
         ty >= winCamTy && ty < winCamTy + WIN_H)
     {
         u16 cell = TILE_ATTR_FULL(PAL0, 0, 0, 0, levelBackgroundTile(tx, ty));
-        winBuf[(ty - winCamTy) * WIN_W + (tx - winCamTx)] = cell;
-        VDP_setTileMapXY(BG_A, cell,
-                         (u16)(tx - winCamTx), (u16)(ty - winCamTy + win_vram_y));
+        VDP_setTileMapXY(BG_A, cell, (u16)(tx & 63), (u16)((ty + win_vram_y) & 31));
     }
 }
 
@@ -154,34 +153,70 @@ void levelGetCamTile(s16 *camTx, s16 *camTy)
     *camTy = winCamTy;
 }
 
-static u16 cellFor(s16 tx, s16 ty)
+static inline u16 cellForGoalAware(s16 tx, s16 ty, u8 goalVisible)
 {
+    if (goalVisible && lvl_atual == 1)
+    {
+        s16 gx = lvl_goal_x >> 3;
+        s16 gy = lvl_goal_y >> 3;
+        if ((tx == gx || tx == gx + 1) && (ty == gy || ty == gy + 1))
+        {
+            u16 off = (u16)(((ty - gy) << 1) + (tx - gx));
+            return TILE_ATTR_FULL(PAL1, 0, 0, 0, GOAL_TILE_BASE + off);
+        }
+    }
     u8 tile = levelTileAt(tx, ty);
     u8 attr = levelAttrAt(tx, ty);
     return TILE_ATTR_FULL(PAL0, 0, (attr >> 2) & 1, (attr >> 1) & 1, tile);
 }
 
-static void stampGoal(s16 camTx, s16 camTy, u8 goalVisible)
+static void drawRowRing(s16 camTx, s16 ty, u8 goalVisible)
 {
-    if (goalVisible && lvl_atual == 1)
+    s16 dx;
+    u16 vy = (u16)((ty + win_vram_y) & 31);
+    u16 vx0 = (u16)(camTx & 63);
+
+    for (dx = 0; dx < WIN_W; dx++)
+        lineBuf[dx] = cellForGoalAware(camTx + dx, ty, goalVisible);
+
+    if (vx0 + WIN_W <= 64)
     {
-        s16 gx = lvl_goal_x / 8 - camTx;
-        s16 gy = lvl_goal_y / 8 - camTy;
-        if (gx >= 0 && gx < WIN_W - 1 && gy >= 0 && gy < WIN_H - 1)
-        {
-            winBuf[gy * WIN_W + gx] = TILE_ATTR_FULL(PAL1, 0, 0, 0, GOAL_TILE_BASE + 0);
-            winBuf[gy * WIN_W + gx + 1] = TILE_ATTR_FULL(PAL1, 0, 0, 0, GOAL_TILE_BASE + 1);
-            winBuf[(gy + 1) * WIN_W + gx] = TILE_ATTR_FULL(PAL1, 0, 0, 0, GOAL_TILE_BASE + 2);
-            winBuf[(gy + 1) * WIN_W + gx + 1] = TILE_ATTR_FULL(PAL1, 0, 0, 0, GOAL_TILE_BASE + 3);
-        }
+        VDP_setTileMapDataRect(BG_A, lineBuf, vx0, vy, WIN_W, 1, WIN_W, DMA_QUEUE);
+    }
+    else
+    {
+        u16 part1 = 64 - vx0;
+        u16 part2 = WIN_W - part1;
+        VDP_setTileMapDataRect(BG_A, lineBuf, vx0, vy, part1, 1, WIN_W, DMA_QUEUE);
+        VDP_setTileMapDataRect(BG_A, &lineBuf[part1], 0, vy, part2, 1, WIN_W, DMA_QUEUE);
+    }
+}
+
+static void drawColRing(s16 tx, s16 camTy, u8 goalVisible)
+{
+    s16 dy;
+    u16 vx = (u16)(tx & 63);
+    u16 vy0 = (u16)((camTy + win_vram_y) & 31);
+
+    for (dy = 0; dy < WIN_H; dy++)
+        colBuf[dy] = cellForGoalAware(tx, camTy + dy, goalVisible);
+
+    if (vy0 + WIN_H <= 32)
+    {
+        VDP_setTileMapDataRect(BG_A, colBuf, vx, vy0, 1, WIN_H, 1, DMA_QUEUE);
+    }
+    else
+    {
+        u16 part1 = 32 - vy0;
+        u16 part2 = WIN_H - part1;
+        VDP_setTileMapDataRect(BG_A, colBuf, vx, vy0, 1, part1, 1, DMA_QUEUE);
+        VDP_setTileMapDataRect(BG_A, &colBuf[part1], vx, 0, 1, part2, 1, DMA_QUEUE);
     }
 }
 
 void levelDrawWindow(s16 camTx, s16 camTy, u8 goalVisible)
 {
-    s16 dx, dy;
-    s16 tx, ty;
-    u16 *p = winBuf;
+    s16 dy;
 
     if (camTx < 0) camTx = 0;
     if (camTx > lvl_w - 40) camTx = lvl_w - 40;
@@ -189,25 +224,15 @@ void levelDrawWindow(s16 camTx, s16 camTy, u8 goalVisible)
     if (camTy > lvl_h - 26) camTy = (lvl_h > 26) ? lvl_h - 26 : 0;
 
     for (dy = 0; dy < WIN_H; dy++)
-    {
-        ty = camTy + dy;
-        for (dx = 0; dx < WIN_W; dx++)
-        {
-            tx = camTx + dx;
-            *p++ = cellFor(tx, ty);
-        }
-    }
+        drawRowRing(camTx, camTy + dy, goalVisible);
 
-    stampGoal(camTx, camTy, goalVisible);
-
-    VDP_setTileMapDataRect(BG_A, winBuf, 0, win_vram_y, WIN_W, WIN_H, WIN_W, DMA);
     winCamTx = camTx;
     winCamTy = camTy;
 }
 
 void levelScrollWindow(s16 camTx, s16 camTy, u8 goalVisible)
 {
-    s16 dx, dy, i, r, c;
+    s16 dx, dy;
 
     if (camTx < 0) camTx = 0;
     if (camTx > lvl_w - 40) camTx = lvl_w - 40;
@@ -230,43 +255,15 @@ void levelScrollWindow(s16 camTx, s16 camTy, u8 goalVisible)
     }
 
     if (dy == 1)
-    {
-        for (i = 0; i < (WIN_H - 1) * WIN_W; i++)
-            winBuf[i] = winBuf[i + WIN_W];
-        for (c = 0; c < WIN_W; c++)
-            winBuf[(WIN_H - 1) * WIN_W + c] = cellFor(winCamTx + c, camTy + WIN_H - 1);
-    }
+        drawRowRing(camTx, camTy + WIN_H - 1, goalVisible);
     else if (dy == -1)
-    {
-        for (i = WIN_H * WIN_W - 1; i >= WIN_W; i--)
-            winBuf[i] = winBuf[i - WIN_W];
-        for (c = 0; c < WIN_W; c++)
-            winBuf[c] = cellFor(winCamTx + c, camTy);
-    }
+        drawRowRing(camTx, camTy, goalVisible);
 
     if (dx == 1)
-    {
-        for (r = 0; r < WIN_H; r++)
-        {
-            for (c = 0; c < WIN_W - 1; c++)
-                winBuf[r * WIN_W + c] = winBuf[r * WIN_W + c + 1];
-            winBuf[r * WIN_W + WIN_W - 1] = cellFor(camTx + WIN_W - 1, camTy + r);
-        }
-    }
+        drawColRing(camTx + WIN_W - 1, camTy, goalVisible);
     else if (dx == -1)
-    {
-        for (r = 0; r < WIN_H; r++)
-        {
-            for (c = WIN_W - 1; c >= 1; c--)
-                winBuf[r * WIN_W + c] = winBuf[r * WIN_W + c - 1];
-            winBuf[r * WIN_W] = cellFor(camTx, camTy + r);
-        }
-    }
+        drawColRing(camTx, camTy, goalVisible);
 
-    stampGoal(camTx, camTy, goalVisible);
-
-    VDP_setTileMapDataRect(BG_A, winBuf, 0, win_vram_y, WIN_W, WIN_H, WIN_W, DMA_QUEUE);
     winCamTx = camTx;
     winCamTy = camTy;
 }
-
