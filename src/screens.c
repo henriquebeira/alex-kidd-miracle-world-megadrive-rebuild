@@ -52,6 +52,7 @@ void showTitle(void)
 
     if (sprAlex) { SPR_releaseSprite(sprAlex); sprAlex = NULL; }
     if (sprAlexSoco) { SPR_releaseSprite(sprAlexSoco); sprAlexSoco = NULL; }
+    if (sprGoal) { SPR_releaseSprite(sprGoal); sprGoal = NULL; }
     inimigosRelease();
 
     PAL_setPalette(PAL0, img_titulo.palette->data, DMA);
@@ -170,6 +171,7 @@ void showTransicao(u8 fase, u8 novoJogo)
 
     if (sprAlex) SPR_setVisibility(sprAlex, HIDDEN);
     if (sprAlexSoco) SPR_setVisibility(sprAlexSoco, HIDDEN);
+    if (sprGoal) SPR_setVisibility(sprGoal, HIDDEN);
     inimigosSetVisible(HIDDEN);
 
     VDP_clearPlane(BG_A, TRUE);
@@ -242,6 +244,7 @@ void showGameOver(void)
 
     if (sprAlex) SPR_setVisibility(sprAlex, HIDDEN);
     if (sprAlexSoco) SPR_setVisibility(sprAlexSoco, HIDDEN);
+    if (sprGoal) SPR_setVisibility(sprGoal, HIDDEN);
     inimigosSetVisible(HIDDEN);
 
     VDP_clearPlane(BG_A, TRUE);
