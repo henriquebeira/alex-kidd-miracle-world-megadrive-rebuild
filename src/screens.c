@@ -40,11 +40,12 @@ static u8 continueFeito = 0;
 
 static void tituloDesenharStageSelect(void)
 {
-    PAL_setPalette(PAL3, pal_text, DMA);
+    PAL_setColor(48 + 1, 0x0000);
+    PAL_setColor(48 + 15, 0x0000);
     VDP_setTextPalette(PAL3);
-    VDP_drawTextBG(BG_B, "  STAGE SELECT: PHASE 1  ", 7, 25);
+    VDP_drawTextBG(BG_B, "  STAGE SELECT: PHASE 1  ", 7, 26);
     if (stageSelectFase == 2)
-        VDP_drawTextBG(BG_B, "  STAGE SELECT: PHASE 2  ", 7, 25);
+        VDP_drawTextBG(BG_B, "  STAGE SELECT: PHASE 2  ", 7, 26);
 }
 
 void showTitle(void)
@@ -167,6 +168,7 @@ void titleUpdate(u16 botoes_novos)
         }
         else if (botoes_novos & (BUTTON_START | BUTTON_B))
         {
+            PAL_setPalette(PAL3, pal_text, DMA);
             showTransicao(stageSelectFase, 1);
         }
         return;
@@ -183,6 +185,7 @@ void titleUpdate(u16 botoes_novos)
 
     if ((botoes_novos & BUTTON_B) || ((botoes_novos & BUTTON_START) && !(botoesAtual & BUTTON_A)))
     {
+        PAL_setPalette(PAL3, pal_text, DMA);
         showTransicao(1, 1);
     }
     else if (tituloTimer > 0)
@@ -190,6 +193,7 @@ void titleUpdate(u16 botoes_novos)
         tituloTimer--;
         if (tituloTimer == 0)
         {
+            PAL_setPalette(PAL3, pal_text, DMA);
             demoAtiva = 1;
             demoIdx = 0;
             demoDuracao = 1;
@@ -321,12 +325,12 @@ void gameOverUpdate(u16 botoes, u16 botoes_novos)
 
     if ((botoes & BUTTON_UP) && (botoes_novos & BUTTON_B))
     {
-        continueContagem++;
-        if (continueContagem >= 8 && jog.dinheiro >= 400)
-        {
-            jog.dinheiro -= 400;
-            continueFeito = 1;
-            timer_fim = 180;
+continueContagem++;
+if (continueContagem >= 8 && jog.dinheiro >= 400)
+{
+jog.dinheiro -= 400;
+continueFeito = 1;
+timer_fim = 180;
 VDP_drawText("CONTINUE MODE", 13, 14);
 XGM2_playPCM(sfx_powerup, sizeof(sfx_powerup), SOUND_PCM_CH3);
 return;
