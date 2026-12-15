@@ -13,11 +13,27 @@ static u8 portaSaindo = 0;
 static u8 portaFase = 0;
 static u16 portaTimer = 0;
 
+static void portaDefinirMascaraTenda(u8 altaPrioridade)
+{
+    s16 tx, ty;
+    for (ty = 15; ty <= 20; ty++)
+    {
+        for (tx = 8; tx <= 11; tx++)
+        {
+            u8 tile = levelTileAt(tx, ty);
+            u8 attr = levelAttrAt(tx, ty);
+            u16 cell = TILE_ATTR_FULL(PAL0, altaPrioridade, (attr >> 2) & 1, (attr >> 1) & 1, tile);
+            VDP_setTileMapXY(BG_A, cell, (u16)(tx & 63), (u16)((ty + win_vram_y) & 31));
+        }
+    }
+}
+
 void iniciarEntradaPorta(void)
 {
     portaSaindo = 0;
     portaFase = 0;
     portaTimer = 0;
+    portaDefinirMascaraTenda(TRUE);
     estado = ESTADO_PORTA;
 }
 
@@ -128,10 +144,13 @@ static void exitShop(void)
     }
     else
     {
+        jog.x = ((pos_t)80) << 8;
         portaSaindo = 1;
         portaFase = 1;
         portaTimer = 33;
-        if (sprAlex) SPR_setVisibility(sprAlex, HIDDEN);
+        portaDefinirMascaraTenda(TRUE);
+        if (sprAlex) SPR_setVisibility(sprAlex, VISIBLE);
+        alexSpriteUpdate();
         estado = ESTADO_PORTA;
     }
 }
@@ -139,6 +158,14 @@ static void exitShop(void)
 void portaUpdate(void)
 {
     s16 ax = pos_px(jog.x);
+
+    jog.timer_anim++;
+    if ((jog.timer_anim & 7) == 0)
+    {
+        jog.frame_anim++;
+        if (jog.frame_anim >= 3) jog.frame_anim = 0;
+    }
+
     if (!portaSaindo)
     {
         if (portaFase == 0)
@@ -151,9 +178,14 @@ void portaUpdate(void)
         {
             jog.x -= 0x80;
             jog.vel_x = -0x80;
-            if (portaTimer < 17 && sprAlex) SPR_setVisibility(sprAlex, HIDDEN);
             if (portaTimer > 0) portaTimer--;
-            else { jog.vel_x = 0; enterShop(); return; }
+            else
+            {
+                jog.vel_x = 0;
+                portaDefinirMascaraTenda(FALSE);
+                enterShop();
+                return;
+            }
         }
     }
     else
@@ -161,9 +193,13 @@ void portaUpdate(void)
         jog.x += 0x80;
         jog.vel_x = 0x80;
         jog.olhando_esquerda = 0;
-        if (portaTimer < 17 && sprAlex) SPR_setVisibility(sprAlex, VISIBLE);
         if (portaTimer > 0) portaTimer--;
-        else { jog.vel_x = 0; estado = ESTADO_JOGANDO; }
+        else
+        {
+            jog.vel_x = 0;
+            portaDefinirMascaraTenda(FALSE);
+            estado = ESTADO_JOGANDO;
+        }
     }
     alexSpriteUpdate();
 }
