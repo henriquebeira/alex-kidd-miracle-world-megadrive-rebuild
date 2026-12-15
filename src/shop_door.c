@@ -76,6 +76,8 @@ static void lojaSpriteUpdate(void)
 static void enterShop(void)
 {
     inimigosSetVisible(HIDDEN);
+    VDP_setHorizontalScroll(BG_A, 0);
+    VDP_setVerticalScroll(BG_A, 0);
     lojaX = 32;
     lojaY = 136;
     lojaVelX = 0;
@@ -112,8 +114,8 @@ static void exitShop(void)
     ctx = camX >> 3;
     cty = camY >> 3;
     levelDrawWindow(ctx, cty, goalVisible);
-    VDP_setHorizontalScroll(BG_A, -(camX & 7));
-    VDP_setVerticalScroll(BG_A, camY & 7);
+    VDP_setHorizontalScroll(BG_A, -camX);
+    VDP_setVerticalScroll(BG_A, camY);
 
     hudResetCache();
     hudDraw();
