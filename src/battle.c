@@ -20,7 +20,14 @@ static const u8 goosekaThrows[32] = {
 
 static void batalhaBossImg(const Image *img)
 {
-    VDP_drawImageEx(BG_A, img, TILE_ATTR_FULL(PAL2, TRUE, FALSE, FALSE, TILE_USER_INDEX + 512), 27, 22, FALSE, TRUE);
+    u16 vx = (u16)(((camX >> 3) + 27) & 63);
+    VDP_drawImageEx(BG_A, img, TILE_ATTR_FULL(PAL2, TRUE, FALSE, FALSE, TILE_USER_INDEX + 512), vx, 22, FALSE, TRUE);
+}
+
+static void batalhaAlexIdleImg(void)
+{
+    u16 vx = (u16)(((camX >> 3) + 8) & 63);
+    VDP_drawImageEx(BG_A, &img_alex_idle, TILE_ATTR_FULL(PAL1, TRUE, FALSE, FALSE, TILE_USER_INDEX + 800), vx, 23, FALSE, TRUE);
 }
 
 static void batalhaBalao(void)
@@ -42,7 +49,7 @@ static void batalhaTexto(const char *l1, const char *l2, const char *l3, const c
         VDP_setTileMapDataRect(BG_B, zeros, 0, r, 40, 1, 40, DMA);
 
     batalhaBossImg(&img_gooseka_danca0);
-    VDP_drawImageEx(BG_A, &img_alex_idle, TILE_ATTR_FULL(PAL1, TRUE, FALSE, FALSE, TILE_USER_INDEX + 800), 8, 23, FALSE, TRUE);
+    batalhaAlexIdleImg();
     if (batalhaFase >= 2) batalhaBalao();
 
     if (l1) VDP_drawText(l1, 2, 24);
@@ -69,7 +76,7 @@ void showBatalha(void)
     jog.vel_y = 0;
     camX = 4352;
     levelDrawWindow(camX >> 3, camY >> 3, 0);
-    VDP_setHorizontalScroll(BG_A, -(camX & 7));
+    VDP_setHorizontalScroll(BG_A, -camX);
     VDP_setVerticalScroll(BG_A, 40);
 
     jog.x = ((pos_t)(camX + 72)) << 8;
@@ -77,7 +84,7 @@ void showBatalha(void)
     jog.olhando_esquerda = 0;
     if (sprAlex) SPR_setVisibility(sprAlex, HIDDEN);
 
-    VDP_drawImageEx(BG_A, &img_alex_idle, TILE_ATTR_FULL(PAL1, TRUE, FALSE, FALSE, TILE_USER_INDEX + 800), 8, 23, FALSE, TRUE);
+    batalhaAlexIdleImg();
     batalhaBossImg(&img_gooseka_danca0);
     batalhaTexto("I'M \"STONE HEAD,\" THE THIRD",
                  "HENCHMAN OF THE KING. I'LL LET",
