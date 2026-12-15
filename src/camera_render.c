@@ -31,6 +31,12 @@ void cameraReset(void)
 
 void cameraUpdate(void)
 {
+    if (jog.estado == ALEX_MORTO)
+    {
+        cameraSync();
+        return;
+    }
+
     s16 ax = pos_px(jog.x);
     s16 ay = pos_px(jog.y);
     s16 sx = ax - camX;
