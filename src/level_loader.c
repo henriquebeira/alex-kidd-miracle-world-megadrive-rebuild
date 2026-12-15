@@ -17,48 +17,6 @@ static const u32 goalTiles[32] = {
     0x60000000, 0x00000000, 0x00000000, 0x00000000,
 };
 
-static const TileSet goalTileSet = {
-    COMPRESSION_NONE,
-    4,
-    (u32 *)goalTiles
-};
-
-static const VDPSprite goalVdpSprite = {
-    0, 0,
-    SPRITE_SIZE(2, 2),
-    0,
-    0
-};
-
-static const VDPSprite *goalVdpSprites[1] = { &goalVdpSprite };
-
-static const AnimationFrame goalFrame = {
-    1,
-    (VDPSprite **)goalVdpSprites,
-    (TileSet *)&goalTileSet,
-    NULL,
-    0
-};
-
-static const AnimationFrame *goalFrames[1] = { &goalFrame };
-
-static const Animation goalAnim = {
-    1,
-    0,
-    (AnimationFrame **)goalFrames,
-    NULL
-};
-
-static const Animation *goalAnims[1] = { &goalAnim };
-
-static const SpriteDefinition sprGoalDef = {
-    PAL1,
-    16, 16,
-    1,
-    (Animation **)goalAnims,
-    4
-};
-
 void carregarTilesNivel(void)
 {
     PAL_setPalette(PAL0, (lvl_atual == 2) ? pal_level2_bg : pal_level1_bg, DMA);
@@ -66,6 +24,7 @@ void carregarTilesNivel(void)
     PAL_setPalette(PAL2, pal_level1_spr, DMA);
     PAL_setPalette(PAL3, pal_text, DMA);
     VDP_loadTileSet((lvl_atual == 2) ? &ts_mt2 : &ts_mt1, 0, DMA);
+    VDP_loadTileData(goalTiles, GOAL_TILE_BASE, 4, DMA);
     VDP_setHorizontalScroll(BG_B, 0);
     VDP_setVerticalScroll(BG_B, 0);
 }
@@ -105,7 +64,12 @@ void startLevel(u8 fase, u8 novoJogo)
     if (sprGoal) SPR_releaseSprite(sprGoal);
     sprAlex = SPR_addSprite(&spr_alex, 0, 0, TILE_ATTR(PAL1, 0, 0, 0));
     sprAlexSoco = SPR_addSprite(&spr_alex_nado_soco, 0, 0, TILE_ATTR(PAL1, 0, 0, 0));
-    sprGoal = SPR_addSprite(&sprGoalDef, 0, 0, TILE_ATTR(PAL1, 0, 0, 0));
+    sprGoal = SPR_addSprite(&spr_icone_po, 0, 0, TILE_ATTR_FULL(PAL1, 0, 0, 0, GOAL_TILE_BASE));
+    if (sprGoal)
+    {
+        SPR_setAutoTileUpload(sprGoal, FALSE);
+        SPR_setVRAMTileIndex(sprGoal, GOAL_TILE_BASE);
+    }
     SPR_setVisibility(sprAlexSoco, HIDDEN);
     alexSpriteUpdate();
     goalSpriteUpdate();
