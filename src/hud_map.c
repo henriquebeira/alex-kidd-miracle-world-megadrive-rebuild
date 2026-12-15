@@ -68,6 +68,7 @@ void showMap(void)
 
     if (sprAlex) SPR_setVisibility(sprAlex, HIDDEN);
     if (sprAlexSoco) SPR_setVisibility(sprAlexSoco, HIDDEN);
+    if (sprGoal) SPR_setVisibility(sprGoal, HIDDEN);
     inimigosSetVisible(HIDDEN);
 
     VDP_clearPlane(BG_A, TRUE);
@@ -151,6 +152,7 @@ static void exitMap(void)
     if (sprAlex) SPR_setVisibility(sprAlex, VISIBLE);
     inimigosSetVisible(VISIBLE);
     alexSpriteUpdate();
+    goalSpriteUpdate();
     estado = ESTADO_JOGANDO;
 }
 
