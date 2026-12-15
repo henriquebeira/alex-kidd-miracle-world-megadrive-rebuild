@@ -47,6 +47,8 @@ void showTitle(void)
     VDP_clearPlane(BG_B, TRUE);
     VDP_setHorizontalScroll(BG_A, 0);
     VDP_setVerticalScroll(BG_A, 0);
+    VDP_setHorizontalScroll(BG_B, 0);
+    VDP_setVerticalScroll(BG_B, 0);
 
     if (sprAlex) { SPR_releaseSprite(sprAlex); sprAlex = NULL; }
     if (sprAlexSoco) { SPR_releaseSprite(sprAlexSoco); sprAlexSoco = NULL; }
@@ -59,9 +61,6 @@ void showTitle(void)
     tituloLogoPasso = 0;
 
     VDP_drawImageEx(BG_A, &img_titulo, TILE_ATTR_FULL(PAL0, FALSE, FALSE, FALSE, TILE_USER_INDEX), 0, 0, FALSE, TRUE);
-    VDP_clearPlane(BG_B, TRUE);
-    VDP_setHorizontalScroll(BG_B, 0);
-    VDP_setVerticalScroll(BG_B, 0);
 
     PAL_setColor(32 + 1, img_titulo.palette->data[0]);
     VDP_loadTileData(img_tampa.tileset->tiles, TILE_USER_INDEX + 850, 1, DMA);
@@ -69,8 +68,8 @@ void showTitle(void)
     tituloCenaTimer = 32;
 
     for (i = 0; i < 6; i++)
-        VDP_fillTileMapRect(BG_B,
-            TILE_ATTR_FULL(PAL2, TRUE, FALSE, FALSE, TILE_USER_INDEX + 850),
+        VDP_fillTileMapRect(BG_A,
+            TILE_ATTR_FULL(PAL2, FALSE, FALSE, FALSE, TILE_USER_INDEX + 850),
             tituloCenas[i][0], tituloCenas[i][1], tituloCenas[i][2], tituloCenas[i][3]);
 
     VDP_drawImageEx(BG_B, &img_titulo_logo, TILE_ATTR_FULL(PAL1, TRUE, FALSE, FALSE, TILE_USER_INDEX + 860), 10, 3, FALSE, TRUE);
@@ -124,15 +123,13 @@ void titleUpdate(u16 botoes_novos)
 {
     if (tituloCena < 6 && --tituloCenaTimer == 0)
     {
-        static const u16 zeros[19] = { 0 };
-        u8 r;
         tituloCenaTimer = 32;
-        for (r = 0; r < tituloCenas[tituloCena][3]; r++)
-            VDP_setTileMapDataRect(BG_B, zeros,
-                tituloCenas[tituloCena][0], tituloCenas[tituloCena][1] + r,
-                tituloCenas[tituloCena][2], 1, 19, DMA);
+        VDP_setTileMapEx(BG_A, img_titulo.tilemap,
+                         TILE_ATTR_FULL(PAL0, FALSE, FALSE, FALSE, TILE_USER_INDEX),
+                         tituloCenas[tituloCena][0], tituloCenas[tituloCena][1],
+                         tituloCenas[tituloCena][0], tituloCenas[tituloCena][1],
+                         tituloCenas[tituloCena][2], tituloCenas[tituloCena][3], CPU);
         tituloCena++;
-        VDP_drawImageEx(BG_B, &img_titulo_logo, TILE_ATTR_FULL(PAL1, TRUE, FALSE, FALSE, TILE_USER_INDEX + 860), 10, 3, FALSE, TRUE);
     }
 
     if (tituloCena >= 6 && ++tituloLogoTimer >= 3)
