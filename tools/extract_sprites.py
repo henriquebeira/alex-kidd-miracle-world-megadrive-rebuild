@@ -7,10 +7,8 @@ from sms import parse_asm, resolve_labels, rw, z80_to_file
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ORIG = os.path.join(ROOT, 'akmw_orig', 'src')
 
-
 def sms_rgb(b):
     return ((b & 3) * 85, ((b >> 2) & 3) * 85, ((b >> 4) & 3) * 85)
-
 
 def parse_files(files, consts=None):
     labels, mem = {}, {}
@@ -19,7 +17,6 @@ def parse_files(files, consts=None):
         labels.update(l)
         mem.update(m)
     return labels, resolve_labels(labels, mem)
-
 
 def decode_tile(data24):
     px = [[0] * 8 for _ in range(8)]
@@ -32,7 +29,6 @@ def decode_tile(data24):
             px[r][c] = v
     return px
 
-
 def decode_tile32(data32):
     px = [[0] * 8 for _ in range(8)]
     for r in range(8):
@@ -43,7 +39,6 @@ def decode_tile32(data32):
                 v |= ((data32[r * 4 + p] >> bit) & 1) << p
             px[r][c] = v
     return px
-
 
 def frame_tiles(idx, mem, bank=4):
     w = rw(mem, 0x10000 + 2 * idx)
@@ -56,7 +51,6 @@ def frame_tiles(idx, mem, bank=4):
         tiles.append([mem.get(toff + k, 0) for k in range(24)])
     return tiles
 
-
 def render_sprite_frame(desc, tile_patterns, pal_rgb, cell=32, anchor=(8, 4), decoder=None):
     if decoder is None:
         decoder = decode_tile
@@ -68,6 +62,8 @@ def render_sprite_frame(desc, tile_patterns, pal_rgb, cell=32, anchor=(8, 4), de
     maxx = maxy = -1
     for i in range(n):
         y = ys[i]
+        if y >= 0x80:
+            y -= 256
         x = pairs[2 * i]
         if x >= 0x80:
             x -= 256
@@ -87,13 +83,11 @@ def render_sprite_frame(desc, tile_patterns, pal_rgb, cell=32, anchor=(8, 4), de
                     maxy = max(maxy, py)
     return img, (minx, miny, maxx, maxy)
 
-
 def desc_at(labels, mem, label):
     off = labels[label]
     data = [mem[off + i] for i in range(48)]
     n = data[1]
     return data[:3 + n + 2 * n]
-
 
 def build_alex_png(pal_spr):
     labels, mem = parse_files(['graphics/alexKidd.asm',
@@ -133,7 +127,6 @@ def build_alex_png(pal_spr):
     sheet.save(os.path.join(ROOT, 'res', 'alex.png'))
     print('  res/alex.png: %d frames' % len(frames))
     return info
-
 
 def build_enemies_png(pal_spr):
     labels, mem = parse_files(['graphics/tiles.asm',
@@ -175,8 +168,8 @@ def build_enemies_png(pal_spr):
         ('moneybag_small', 'smallMoneyBagSpriteDescriptor', 0x36, 'tiles_moneyBags', 8, (8, 8)),
         ('scorpion_l0', '_DATA_8270_', 0xA8, '_DATA_1CE09_', 6, (4, 8)),
         ('scorpion_l1', '_DATA_827B_', 0xA8, '_DATA_1CE09_', 6, (4, 8)),
-        ('frog_still', '_DATA_854C_', 0x80, '_DATA_1DD49_', 8, (8, 8)),
-        ('frog_jump', '_DATA_855A_', 0x80, '_DATA_1DD49_', 8, (8, 8)),
+        ('frog_still', '_DATA_854C_', 0x80, '_DATA_1DD49_', 8, (8, 12)),
+        ('frog_jump', '_DATA_855A_', 0x80, '_DATA_1DD49_', 8, (8, 12)),
     ]
     sheet = Image.new('P', (128, 128))
     sheet.putpalette([c for rgb in pal_rgb for c in rgb] + [0] * (256 * 3 - 48))
