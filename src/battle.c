@@ -10,8 +10,8 @@ static u16 batalhaTimer = 0;
 static u8 escolhaAlex = 0;
 static u8 escolhaBoss = 0;
 static u8 idxThrows = 0;
-static u8 batalhaResultados[16];
-static u8 batalhaN = 0;
+static u8 vitoriasAlex = 0;
+static u8 vitoriasBoss = 0;
 
 static const u8 goosekaThrows[32] = {
     0,1,2,0,0,1,0,2,2,0,2,1,0,1,0,2,
@@ -21,23 +21,31 @@ static const u8 goosekaThrows[32] = {
 static void batalhaBossImg(const Image *img)
 {
     u16 vx = (u16)(((camX >> 3) + 27) & 63);
-    VDP_drawImageEx(BG_A, img, TILE_ATTR_FULL(PAL2, TRUE, FALSE, FALSE, TILE_USER_INDEX + 512), vx, 22, FALSE, TRUE);
+    VDP_drawImageEx(BG_A, img, TILE_ATTR_FULL(PAL2, TRUE, FALSE, FALSE, TILE_USER_INDEX + 512), vx, 20, FALSE, TRUE);
 }
 
 static void batalhaAlexIdleImg(void)
 {
     u16 vx = (u16)(((camX >> 3) + 8) & 63);
-    VDP_drawImageEx(BG_A, &img_alex_idle, TILE_ATTR_FULL(PAL1, TRUE, FALSE, FALSE, TILE_USER_INDEX + 800), vx, 23, FALSE, TRUE);
+    VDP_drawImageEx(BG_A, &img_alex_idle, TILE_ATTR_FULL(PAL1, TRUE, FALSE, FALSE, TILE_USER_INDEX + 800), vx, 21, FALSE, TRUE);
+}
+
+static void batalhaPlacar(void)
+{
+    VDP_setTextPalette(PAL3);
+    VDP_drawTextBG(BG_B, "ALEX", 8, 3);
+    VDP_drawTextBG(BG_B, "HEAD", 27, 3);
+    VDP_drawTextBG(BG_B, (vitoriasAlex == 0) ? "o o" : ((vitoriasAlex == 1) ? "* o" : "* *"), 8, 4);
+    VDP_drawTextBG(BG_B, (vitoriasBoss == 0) ? "o o" : ((vitoriasBoss == 1) ? "* o" : "* *"), 27, 4);
 }
 
 static void batalhaBalao(void)
 {
     static const SpriteDefinition *maos[3] = { &spr_mao0, &spr_mao1, &spr_mao2 };
-    VDP_drawImageEx(BG_B, &img_nuvem, TILE_ATTR_FULL(PAL2, TRUE, FALSE, FALSE, TILE_USER_INDEX + 860), 8, 10, FALSE, TRUE);
-    VDP_setTextPalette(PAL3);
-    VDP_drawText("ALEX", 8, 4);
+    VDP_drawImageEx(BG_B, &img_nuvem, TILE_ATTR_FULL(PAL2, TRUE, FALSE, FALSE, TILE_USER_INDEX + 860), 8, 9, FALSE, TRUE);
+    batalhaPlacar();
     if (sprMao) SPR_releaseSprite(sprMao);
-    sprMao = SPR_addSprite(maos[escolhaAlex], 72, 80, TILE_ATTR(PAL2, 0, 0, 0));
+    sprMao = SPR_addSprite(maos[escolhaAlex], 72, 72, TILE_ATTR(PAL2, 0, 0, 0));
 }
 
 static void batalhaTexto(const char *l1, const char *l2, const char *l3, const char *l4)
@@ -51,12 +59,13 @@ static void batalhaTexto(const char *l1, const char *l2, const char *l3, const c
     batalhaBossImg(&img_gooseka_danca0);
     batalhaAlexIdleImg();
     if (batalhaFase >= 2) batalhaBalao();
+    else batalhaPlacar();
 
-    if (l1) VDP_drawText(l1, 2, 24);
-    if (l2) VDP_drawText(l2, 2, 25);
-    if (l3) VDP_drawText(l3, 2, 26);
-    if (l4) VDP_drawText(l4, 2, 27);
-    XGM2_playPCM(sfx_texto, sizeof(sfx_texto), SOUND_PCM_CH2);
+    if (l1) VDP_drawTextBG(BG_B, l1, 4, 24);
+    if (l2) VDP_drawTextBG(BG_B, l2, 4, 25);
+    if (l3) VDP_drawTextBG(BG_B, l3, 4, 26);
+    if (l4) VDP_drawTextBG(BG_B, l4, 4, 27);
+    if (l1) XGM2_playPCM(sfx_texto, sizeof(sfx_texto), SOUND_PCM_CH2);
 }
 
 void showBatalha(void)
@@ -65,7 +74,8 @@ void showBatalha(void)
     batalhaTimer = 0;
     escolhaAlex = 0;
     idxThrows = 0;
-    batalhaN = 0;
+    vitoriasAlex = 0;
+    vitoriasBoss = 0;
     inimigosRelease();
 
     VDP_clearPlane(BG_B, TRUE);
@@ -75,21 +85,23 @@ void showBatalha(void)
     jog.vel_x = 0;
     jog.vel_y = 0;
     camX = 4352;
+    camY = 0;
     levelDrawWindow(camX >> 3, camY >> 3, 0);
     VDP_setHorizontalScroll(BG_A, -camX);
-    VDP_setVerticalScroll(BG_A, 40);
+    VDP_setVerticalScroll(BG_A, 0);
 
     jog.x = ((pos_t)(camX + 72)) << 8;
-    jog.y = ((pos_t)140) << 8;
+    jog.y = ((pos_t)136) << 8;
     jog.olhando_esquerda = 0;
     if (sprAlex) SPR_setVisibility(sprAlex, HIDDEN);
+    if (sprAlexSoco) SPR_setVisibility(sprAlexSoco, HIDDEN);
 
     batalhaAlexIdleImg();
     batalhaBossImg(&img_gooseka_danca0);
     batalhaTexto("I'M \"STONE HEAD,\" THE THIRD",
                  "HENCHMAN OF THE KING. I'LL LET",
                  "YOU PASS IF YOU WIN THREE",
-                 "\"JANKEN\" MATCHES.  (B)");
+                 "\"JANKEN\" MATCHES.");
     estado = ESTADO_BATALHA;
 }
 
@@ -118,7 +130,7 @@ void batalhaUpdate(u16 botoes, u16 botoes_novos)
                 batalhaTexto("YOU MUST CHOOSE EITHER THE",
                              "\"PAPER,\" \"SCISSORS,\" OR \"STONE\"",
                              "BEFORE THE MUSIC STOPS.",
-                             "CIMA/BAIXO ESCOLHE.  (B)");
+                             NULL);
             }
             break;
 
@@ -139,7 +151,7 @@ void batalhaUpdate(u16 botoes, u16 botoes_novos)
             escolhaBoss = goosekaThrows[idxThrows];
             if ((batalhaTimer & 15) == 0)
                 batalhaBossImg(((batalhaTimer >> 4) & 1) ? &img_gooseka_danca1 : &img_gooseka_danca0);
-            if (batalhaTimer >= 480)
+            if (batalhaTimer >= 300)
             {
                 batalhaFase = 3;
                 batalhaTimer = 0;
@@ -161,7 +173,7 @@ void batalhaUpdate(u16 botoes, u16 botoes_novos)
                 batalhaTimer = 0;
                 XGM2_playPCM(sfx_janken_joga, sizeof(sfx_janken_joga), SOUND_PCM_CH2);
                 batalhaBossImg(bossThrow[escolhaBoss]);
-                VDP_drawImageEx(BG_B, alexThrow[escolhaAlex], TILE_ATTR_FULL(PAL1, TRUE, FALSE, FALSE, TILE_USER_INDEX + 640), 8, 23, FALSE, TRUE);
+                VDP_drawImageEx(BG_B, alexThrow[escolhaAlex], TILE_ATTR_FULL(PAL1, TRUE, FALSE, FALSE, TILE_USER_INDEX + 640), 8, 21, FALSE, TRUE);
                 if (sprAlex) SPR_setVisibility(sprAlex, HIDDEN);
             }
             break;
@@ -177,10 +189,13 @@ void batalhaUpdate(u16 botoes, u16 botoes_novos)
                     r = 1;
                 else r = 2;
 
-                if (r != 0 && batalhaN < 16) batalhaResultados[batalhaN++] = r;
-                if (r == 0) batalhaTexto("IT'S A DRAW.", NULL, NULL, "(B)");
-                else if (r == 1) batalhaTexto("DARN IT. I LOSE.", NULL, NULL, "(B)");
-                else batalhaTexto("I WIN. YOU GOT IT.", NULL, NULL, "(B)");
+                if (r == 1) vitoriasAlex++;
+                else if (r == 2) vitoriasBoss++;
+                batalhaPlacar();
+
+                if (r == 0) batalhaTexto("IT'S A DRAW.", NULL, NULL, NULL);
+                else if (r == 1) batalhaTexto("DARN IT. I LOSE.", NULL, NULL, NULL);
+                else batalhaTexto("I WIN. YOU GOT IT.", NULL, NULL, NULL);
                 batalhaFase = 5;
             }
             break;
@@ -188,24 +203,19 @@ void batalhaUpdate(u16 botoes, u16 botoes_novos)
         case 5:
             if (botoes_novos & (BUTTON_B | BUTTON_START))
             {
-                u8 ultimo = batalhaN ? batalhaResultados[batalhaN - 1] : 0;
-                u8 penultimo = (batalhaN >= 2) ? batalhaResultados[batalhaN - 2] : 0;
-                u8 fim = 0;
-                if (ultimo != 0 && (ultimo == penultimo || batalhaN >= 3)) fim = ultimo;
-
                 VDP_clearPlane(BG_B, TRUE);
                 if (sprMao) { SPR_releaseSprite(sprMao); sprMao = NULL; }
                 if (sprAlex) SPR_setVisibility(sprAlex, VISIBLE);
 
-                if (fim == 1)
+                if (vitoriasAlex >= 2)
                 {
                     score += 1000;
-                    batalhaTexto("YOU SURE LUCKED OUT.", NULL, NULL, "(B)");
+                    batalhaTexto("YOU SURE LUCKED OUT.", NULL, NULL, NULL);
                     batalhaFase = 6;
                 }
-                else if (fim == 2)
+                else if (vitoriasBoss >= 2)
                 {
-                    batalhaTexto("YOU BETTER ACCEPT", "THE INEVITABLE!", NULL, "(B)");
+                    batalhaTexto("YOU BETTER ACCEPT", "THE INEVITABLE!", NULL, NULL);
                     batalhaFase = 7;
                 }
                 else
