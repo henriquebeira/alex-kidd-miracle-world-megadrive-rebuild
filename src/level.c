@@ -249,22 +249,32 @@ void levelScrollWindow(s16 camTx, s16 camTy, u8 goalVisible)
     dx = camTx - winCamTx;
     dy = camTy - winCamTy;
     if (dx == 0 && dy == 0) return;
-    if (dx < -1 || dx > 1 || dy < -1 || dy > 1)
+
+    if (dx < -4 || dx > 4 || dy < -4 || dy > 4)
     {
         levelDrawWindow(camTx, camTy, goalVisible);
         return;
     }
 
-    if (dy == 1)
-        drawRowRing(camTx, camTy + winH - 1);
-    else if (dy == -1)
-        drawRowRing(camTx, camTy);
+    while (winCamTy < camTy)
+    {
+        winCamTy++;
+        drawRowRing(winCamTx, winCamTy + winH - 1);
+    }
+    while (winCamTy > camTy)
+    {
+        winCamTy--;
+        drawRowRing(winCamTx, winCamTy);
+    }
 
-    if (dx == 1)
-        drawColRing(camTx + WIN_W - 1, camTy);
-    else if (dx == -1)
-        drawColRing(camTx, camTy);
-
-    winCamTx = camTx;
-    winCamTy = camTy;
+    while (winCamTx < camTx)
+    {
+        winCamTx++;
+        drawColRing(winCamTx + WIN_W - 1, winCamTy);
+    }
+    while (winCamTx > camTx)
+    {
+        winCamTx--;
+        drawColRing(winCamTx, winCamTy);
+    }
 }
