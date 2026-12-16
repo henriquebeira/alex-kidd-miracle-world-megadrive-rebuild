@@ -54,17 +54,17 @@ static const Image *lojaImagem(void)
 
 static void lojaDesenharPrecos(void)
 {
-    static const char *nomesPrecos[3] = { "$200", "$100", "$100" };
-    static const u16 colPrecos[3] = { 13, 17, 21 };
+    static const char *nomesPrecos[3] = { "200", "100", "100" };
+    static const u16 colPrecos[3] = { 14, 18, 22 };
     u8 k;
 
     VDP_setTextPalette(PAL3);
     for (k = 0; k < 3; k++)
     {
         if (lojaVendidos & (1 << k))
-            VDP_drawTextBG(BG_B, "    ", colPrecos[k], 10);
+            VDP_drawTextBG(BG_B, "   ", colPrecos[k], 11);
         else
-            VDP_drawTextBG(BG_B, nomesPrecos[k], colPrecos[k], 10);
+            VDP_drawTextBG(BG_B, nomesPrecos[k], colPrecos[k], 11);
     }
 }
 
