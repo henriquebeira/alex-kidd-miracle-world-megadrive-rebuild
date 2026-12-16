@@ -92,5 +92,17 @@ void jogadorUpdate(Jogador *jog, u16 botoes, u16 botoes_novos)
 
     playerProcessarCombate(jog, botoes_novos);
     playerAtualizarFisica(jog, botoes, botoes_novos);
+
+    /* Na Fase 2, cair dentro dos buracos de lava mata o Alex instantaneamente */
+    if (lvl_atual == 2 && pos_px(jog->y) >= 144)
+    {
+        jog->montado = 0;
+        jog->tem_moto = 0;
+        jog->estado = ALEX_MORTO;
+        jog->timer_morte = 30;
+        jog->vel_y = -0x300;
+        return;
+    }
+
     atualizarAnimacaoJogador(jog);
 }
