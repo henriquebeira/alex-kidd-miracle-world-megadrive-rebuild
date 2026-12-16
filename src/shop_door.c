@@ -6,7 +6,6 @@ static s16 lojaVelX, lojaVelY;
 static u8 lojaNoChao, lojaEsquerda;
 static u16 lojaTimerAnim;
 static u8 lojaFrameAnim;
-static u16 lojaMsgTimer;
 static u16 lojaCooldown;
 
 static u8 portaSaindo = 0;
@@ -82,24 +81,17 @@ static void lojaDesenhar(void)
 
 static void lojaMensagem(const char *linha1, const char *linha2)
 {
-    static const u16 zeros[40] = { 0 };
-    u8 r;
-
     VDP_setTextPalette(PAL3);
-    for (r = 4; r <= 7; r++)
-        VDP_setTileMapDataRect(BG_B, zeros, 0, r, 40, 1, 40, DMA);
-
+    VDP_drawTextBG(BG_B, "                              ", 5, 4);
+    VDP_drawTextBG(BG_B, "                              ", 5, 5);
+    VDP_drawTextBG(BG_B, "                              ", 5, 6);
+    VDP_drawTextBG(BG_B, "                              ", 5, 7);
     if (linha1)
     {
-        VDP_drawTextBG(BG_B, "                              ", 5, 4);
-        VDP_drawTextBG(BG_B, "                              ", 5, 5);
-        VDP_drawTextBG(BG_B, "                              ", 5, 6);
-        VDP_drawTextBG(BG_B, "                              ", 5, 7);
         VDP_drawTextBG(BG_B, linha1, 6, 5);
         if (linha2) VDP_drawTextBG(BG_B, linha2, 6, 6);
         XGM2_playPCM(sfx_texto, sizeof(sfx_texto), SOUND_PCM_CH2);
     }
-    lojaMsgTimer = 240;
 }
 
 static void lojaSpriteUpdate(void)
@@ -255,11 +247,6 @@ void lojaUpdate(u16 botoes, u16 botoes_novos)
     static const s16 itemX[3] = { 80, 112, 144 };
     u8 k;
 
-    if (lojaMsgTimer > 0)
-    {
-        lojaMsgTimer--;
-        if (lojaMsgTimer == 0) lojaMensagem(NULL, NULL);
-    }
     if (lojaCooldown > 0) lojaCooldown--;
 
     if ((botoes_novos & BUTTON_UP) && lojaX >= 32 && lojaX <= 56 && lojaNoChao)
