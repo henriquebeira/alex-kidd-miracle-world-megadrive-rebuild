@@ -94,7 +94,7 @@ static void enterShop(void)
     inimigosSetVisible(HIDDEN);
     VDP_setHorizontalScroll(BG_A, 0);
     VDP_setVerticalScroll(BG_A, 0);
-    lojaX = 32;
+    lojaX = 40;
     lojaY = 136;
     lojaVelX = 0;
     lojaVelY = 0;
@@ -236,7 +236,7 @@ void lojaUpdate(u16 botoes, u16 botoes_novos)
     }
     if (lojaCooldown > 0) lojaCooldown--;
 
-    if ((botoes_novos & BUTTON_UP) && lojaX < 52 && lojaNoChao)
+    if ((botoes_novos & BUTTON_UP) && lojaX >= 32 && lojaX <= 56 && lojaNoChao)
     {
         exitShop();
         return;
