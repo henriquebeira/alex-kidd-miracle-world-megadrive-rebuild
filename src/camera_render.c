@@ -157,21 +157,16 @@ void alexSpriteUpdate(void)
 
 void hudDraw(void)
 {
-    char buf[40], dig[8];
+    char buf[16], dig[8];
     u16 i = 0;
     if (estado != ESTADO_LOJA) return;
-    if (score == hudScore && jog.vidas == hudLives && jog.dinheiro == hudDinheiro) return;
-    hudScore = score; hudLives = jog.vidas; hudDinheiro = jog.dinheiro;
+    if (jog.dinheiro == hudDinheiro) return;
+    hudDinheiro = jog.dinheiro;
 
-    num6(score, dig);
-    buf[i++] = 'S'; buf[i++] = 'C'; buf[i++] = 'O'; buf[i++] = 'R'; buf[i++] = 'E'; buf[i++] = ' ';
-    for (u8 k = 0; k < 6; k++) buf[i++] = dig[k];
-    buf[i++] = ' '; buf[i++] = ' ';
-    buf[i++] = 'L'; buf[i++] = 'I'; buf[i++] = 'V'; buf[i++] = 'E'; buf[i++] = 'S'; buf[i++] = ' ';
-    buf[i++] = (char)('0' + jog.vidas);
-    buf[i++] = ' '; buf[i++] = ' '; buf[i++] = '$';
-    num6(jog.dinheiro, dig);
+    buf[i++] = '$';
+    numPad(jog.dinheiro, 6, dig);
     for (u8 k = 0; k < 6; k++) buf[i++] = dig[k];
     buf[i] = 0;
-    VDP_drawTextBG(BG_B, buf, 1, 0);
+    VDP_setTextPalette(PAL3);
+    VDP_drawTextBG(BG_B, buf, 5, 1);
 }
