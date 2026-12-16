@@ -6,12 +6,18 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from extract_sprites import ROOT, build_alex_png, build_enemies_png
+from extract_sprites import (
+    ROOT, build_alex_png, build_enemies_png, decode_tile32, sms_rgb,
+)
 from extract_levels import (
     LEVEL1_H_TILES, LEVEL1_W_TILES, LEVEL2_H_TILES, LEVEL2_W_TILES,
     build_entities, build_level1, build_level2,
     build_tileset1_png, build_tileset2_png, load_metatiles, parse_palette,
 )
+
+PAL_BG = parse_palette('mtEthernalStage1Palette')[:16]
+PAL_SPR = parse_palette('mtEthernalStage1Palette')[16:]
+PAL2_BG = parse_palette('MtEthernalStage2Palette')[:16]
 
 
 def c_array(name, values, per_line=16):
@@ -42,8 +48,8 @@ def md_color(sms_byte):
     print('  src/level1_data.h e src/level1_data.c escritos')
 
 
-def write_level2(metatiles, pal2_bg):
-    build_tileset2_png(pal2_bg)
+def write_level2(metatiles):
+    build_tileset2_png(PAL2_BG)
     tiles2, attrs2 = build_level2(metatiles)
     flat2_tiles = [tiles2[y][x] for y in range(LEVEL2_H_TILES) for x in range(LEVEL2_W_TILES)]
     flat2_attrs = [attrs2[y][x] for y in range(LEVEL2_H_TILES) for x in range(LEVEL2_W_TILES)]
@@ -72,16 +78,12 @@ def main():
     os.makedirs(os.path.join(ROOT, 'res'), exist_ok=True)
     os.makedirs(os.path.join(ROOT, 'src'), exist_ok=True)
 
-    pal_bg = parse_palette('mtEthernalStage1Palette')[:16]
-    pal_spr = parse_palette('mtEthernalStage1Palette')[16:]
-    pal2_bg = parse_palette('MtEthernalStage2Palette')[:16]
     metatiles = load_metatiles()
-
-    build_tileset1_png(pal_bg)
-    alex_info = build_alex_png(pal_spr)
-    enemy_info = build_enemies_png(pal_spr)
+    build_tileset1_png(PAL_BG)
+    alex_info = build_alex_png(PAL_SPR)
+    enemy_info = build_enemies_png(PAL_SPR)
     write_level1(metatiles)
-    write_level2(metatiles, pal2_bg)
+    write_level2(metatiles)
 
     with open(os.path.join(ROOT, 'src', 'palettes.h'), 'w') as f:
         f.write('#ifndef PALETTES_H\n#define PALETTES_H\n\n#include <genesis.h>\n\n')
@@ -91,7 +93,7 @@ def main():
 
     with open(os.path.join(ROOT, 'src', 'palettes.c'), 'w') as f:
         f.write('#include "palettes.h"\n\n')
-        for name, pal in [('pal_level1_bg', pal_bg), ('pal_level1_spr', pal_spr), ('pal_level2_bg', pal2_bg)]:
+        for name, pal in [('pal_level1_bg', PAL_BG), ('pal_level1_spr', PAL_SPR), ('pal_level2_bg', PAL2_BG)]:
             f.write('const u16 %s[16] = { %s };\n' % (
                 name, ', '.join('0x%04X' % md_color(b) for b in pal)))
 
