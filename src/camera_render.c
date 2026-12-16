@@ -168,6 +168,6 @@ void hudDraw(void)
     for (u8 k = 0; k < 6; k++) buf[i++] = dig[k];
     buf[i] = 0;
     VDP_setTextPalette(PAL3);
-    VDP_drawTextBG(BG_B, "         ", 5, 22);
+    VDP_fillTileMapRect(BG_B, TILE_ATTR_FULL(PAL0, FALSE, FALSE, FALSE, TILE_USER_INDEX + 901), 5, 22, 10, 1);
     VDP_drawTextBG(BG_B, buf, 6, 22);
 }
