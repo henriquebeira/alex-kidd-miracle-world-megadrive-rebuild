@@ -144,12 +144,11 @@ def main():
         (0, 8, capsule_tiles[3], False), (8, 8, capsule_tiles[4], False),
     ], pal_map, pal_pause)
 
-    # Icone do Medalhao do Sol / Sunstone (16x16): _DATA_16F51_ (topo) e _DATA_16F71_[0] (base) espelhados
-    sun_top = get_tiles(labels_d, mem_d, '_DATA_16F51_', 1)[0]
-    sun_bot = get_tiles(labels_d, mem_d, '_DATA_16F71_', 1)[0]
+    # Icone do Medalhao do Sol / Sunstone (16x16): _DATA_17211_[0..3]
+    sunstone_tiles = get_tiles(labels_d, mem_d, '_DATA_17211_', 4)
     save_map_icon('sunstone_icon.png', [
-        (0, 0, sun_top, False), (8, 0, sun_top, True),
-        (0, 8, sun_bot, False), (8, 8, sun_bot, True),
+        (0, 0, sunstone_tiles[0], False), (8, 0, sunstone_tiles[1], False),
+        (0, 8, sunstone_tiles[2], False), (8, 8, sunstone_tiles[3], False),
     ], pal_map, pal_pause)
 
     item_defs = ('\n/* Itens (res/items.png, gerado por tools/items.py) */\n'
