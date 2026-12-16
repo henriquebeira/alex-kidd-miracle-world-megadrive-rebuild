@@ -101,17 +101,17 @@ static void enterShop(void)
     lojaNoChao = 1;
     lojaEsquerda = 0;
     lojaCooldown = 0;
+    estado = ESTADO_LOJA;
     lojaDesenhar();
     lojaMensagem("WELCOME! PLEASE BUY", "THE THINGS THAT YOU LIKE.");
     lojaSpriteUpdate();
-    estado = ESTADO_LOJA;
 }
 
 static void exitShop(void)
 {
     s16 ctx, cty;
     jog.x = ((pos_t)96) << 8;
-    jog.y = ((pos_t)156) << 8;
+    jog.y = ((pos_t)136) << 8;
     jog.vel_x = 0;
     jog.vel_y = 0;
     jog.no_chao = 1;
@@ -133,8 +133,6 @@ static void exitShop(void)
     VDP_setHorizontalScroll(BG_A, -camX);
     VDP_setVerticalScroll(BG_A, camY);
 
-    hudResetCache();
-    hudDraw();
     inimigosSetVisible(VISIBLE);
     alexSpriteUpdate();
 
