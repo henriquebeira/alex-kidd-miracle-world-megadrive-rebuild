@@ -158,16 +158,22 @@ void alexSpriteUpdate(void)
 void hudDraw(void)
 {
     char buf[16], dig[8];
-    u16 i = 0;
+    u16 i = 0, k;
     if (estado != ESTADO_LOJA) return;
     if (jog.dinheiro == hudDinheiro) return;
     hudDinheiro = jog.dinheiro;
 
     buf[i++] = '$';
+    buf[i++] = ' ';
     numPad(jog.dinheiro, 6, dig);
-    for (u8 k = 0; k < 6; k++) buf[i++] = dig[k];
+    for (k = 0; k < 6; k++) buf[i++] = dig[k];
     buf[i] = 0;
-    VDP_setTextPalette(PAL3);
-    VDP_fillTileMapRect(BG_B, TILE_ATTR_FULL(PAL3, TRUE, FALSE, FALSE, TILE_USER_INDEX + 901), 4, 22, 10, 1);
-    VDP_drawTextBG(BG_B, buf, 5, 22);
+
+    VDP_fillTileMapRect(BG_B, TILE_ATTR_FULL(PAL3, TRUE, FALSE, FALSE, TILE_USER_INDEX + 801), 4, 22, 10, 1);
+    for (k = 0; buf[k]; k++)
+    {
+        u8 c = (u8)buf[k];
+        u16 idx = (c >= 32 && c < 128) ? (c - 32) : 0;
+        VDP_setTileMapXY(BG_B, TILE_ATTR_FULL(PAL3, TRUE, FALSE, FALSE, TILE_USER_INDEX + 898 + idx), 5 + k, 22);
+    }
 }
