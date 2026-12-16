@@ -1,8 +1,10 @@
 #include "shop_door.h"
 #include "hud_map.h"
 
-#define TILE_LOJA_PRETO (TILE_USER_INDEX + 900)
-#define TILE_LOJA_AZUL  (TILE_USER_INDEX + 901)
+#define TILE_LOJA_PRETO      (TILE_USER_INDEX + 800)
+#define TILE_LOJA_AZUL       (TILE_USER_INDEX + 801)
+#define TILE_LOJA_FONTE_PRT  (TILE_USER_INDEX + 802)
+#define TILE_LOJA_FONTE_AZL  (TILE_USER_INDEX + 898)
 
 static const u32 tileSolidoCor1[8] = {
     0x11111111, 0x11111111, 0x11111111, 0x11111111,
@@ -64,6 +66,52 @@ static const Image *lojaImagem(void)
     }
 }
 
+static void lojaPrepararFontes(void)
+{
+    u16 t, r, s;
+    u32 bufPrt[8], bufAzl[8];
+
+    VDP_loadTileData(tileSolidoCor1, TILE_LOJA_PRETO, 1, DMA);
+    VDP_loadTileData(tileSolidoCor2, TILE_LOJA_AZUL, 1, DMA);
+
+    for (t = 0; t < 96; t++)
+    {
+        u32 *src = (u32 *)(TILE_FONT_INDEX * 32 + t * 32);
+        (void)src;
+        for (r = 0; r < 8; r++)
+        {
+            u32 row = 0;
+            u8 glyph = font_default[t * 8 + r];
+            for (s = 0; s < 8; s++)
+            {
+                u32 pix = (glyph & (0x80 >> s)) ? 0xF : 0x1;
+                row |= pix << ((7 - s) * 4);
+            }
+            bufPrt[r] = row;
+            bufAzl[r] = (row & 0xFFFFFFFF);
+            for (s = 0; s < 8; s++)
+            {
+                if (((bufAzl[r] >> (s * 4)) & 0xF) == 1)
+                    bufAzl[r] = (bufAzl[r] & ~(0xFUL << (s * 4))) | (2UL << (s * 4));
+            }
+        }
+        VDP_loadTileData(bufPrt, TILE_LOJA_FONTE_PRT + t, 1, CPU);
+        VDP_loadTileData(bufAzl, TILE_LOJA_FONTE_AZL + t, 1, CPU);
+    }
+}
+
+static void lojaDesenharTextoSolido(const char *str, u16 x, u16 y, u16 baseTile)
+{
+    u16 i = 0;
+    while (str[i])
+    {
+        u8 c = (u8)str[i];
+        u16 idx = (c >= 32 && c < 128) ? (c - 32) : 0;
+        VDP_setTileMapXY(BG_B, TILE_ATTR_FULL(PAL3, TRUE, FALSE, FALSE, baseTile + idx), x + i, y);
+        i++;
+    }
+}
+
 static void lojaDesenharPrecos(void)
 {
     static const char *nomesPrecos[3] = { "200", "100", "100" };
@@ -88,8 +136,8 @@ static void lojaDesenhar(void)
     PAL_setPalette(PAL0, img->palette->data, DMA);
     PAL_setColor(48 + 1, 0x0000);
     PAL_setColor(48 + 2, img->palette->data[0]);
-    VDP_loadTileData(tileSolidoCor1, TILE_LOJA_PRETO, 1, DMA);
-    VDP_loadTileData(tileSolidoCor2, TILE_LOJA_AZUL, 1, DMA);
+    PAL_setColor(48 + 15, 0x0EEE);
+    lojaPrepararFontes();
 
     VDP_drawImageEx(BG_A, img, TILE_ATTR_FULL(PAL0, FALSE, FALSE, FALSE, 1), 0, 0, FALSE, TRUE);
 
@@ -103,15 +151,14 @@ static void lojaMensagem(const char *linha1, const char *linha2)
     static const u16 zeros[40] = { 0 };
     u8 r;
 
-    VDP_setTextPalette(PAL3);
     for (r = 4; r <= 7; r++)
         VDP_setTileMapDataRect(BG_B, zeros, 0, r, 40, 1, 40, DMA);
 
     if (linha1)
     {
         VDP_fillTileMapRect(BG_B, TILE_ATTR_FULL(PAL3, TRUE, FALSE, FALSE, TILE_LOJA_PRETO), 4, 4, 32, 4);
-        VDP_drawTextBG(BG_B, linha1, 6, 5);
-        if (linha2) VDP_drawTextBG(BG_B, linha2, 6, 6);
+        lojaDesenharTextoSolido(linha1, 6, 5, TILE_LOJA_FONTE_PRT);
+        if (linha2) lojaDesenharTextoSolido(linha2, 6, 6, TILE_LOJA_FONTE_PRT);
         XGM2_playPCM(sfx_texto, sizeof(sfx_texto), SOUND_PCM_CH2);
     }
 }
@@ -324,15 +371,14 @@ void lojaUpdate(u16 botoes, u16 botoes_novos)
     {
         for (k = 0; k < 3; k++)
         {
-            if (lojaVendidos & (1 << k)) continue;
-            if (lojaX + ALEX_W > itemX[k] && lojaX < itemX[k] + 24 &&
-                lojaY < 104 && lojaY + ALEX_H > 80)
-            {
-                lojaComprar(k);
-                break;
-            }
-        }
-    }
-
-    lojaSpriteUpdate();
+if (lojaVendidos & (1 << k)) continue;
+if (lojaX + ALEX_W > itemX[k] && lojaX < itemX[k] + 24 &&
+lojaY < 104 && lojaY + ALEX_H > 80)
+{
+lojaComprar(k);
+break;
+}
+}
+}
+lojaSpriteUpdate();
 }
