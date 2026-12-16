@@ -9,7 +9,7 @@ engine/states/shop/handleInterrupt.asm):
   3 itens [dst, src] blocos 3x3 tiles: Sukopako (col 10),
   Power Bracelet (col 14), Teleport Powder (col 18), linha 10
 - tiles: shopInterior.bin -> VRAM $4520, _DATA_15840_ -> $4E00,
-  tiles_magicCapsules -> $5200, tiles_alexStates -> $5480,
+  tiles_magicCapsules -> $5200, tiles_alexStates -> $5420 (17 tiles = 0x220),
   _DATA_17291_ -> $5FE0 (copias cruas)
 - paleta _DATA_1F42_ = paleta da fase 2 (BG + sprites)
 
@@ -140,7 +140,7 @@ def build_vram():
         vram_decompress(0x4520, f.read())
     vram_decompress(0x4E00, db_after('_DATA_15840_')[:228])
     vram_raw(0x5200, db_after('tiles_magicCapsules', maxn=0x1C0)[:0x1C0])
-    vram_raw(0x5480, db_after('tiles_alexStates', maxn=0x1E0)[:0x1E0])
+    vram_raw(0x5420, db_after('tiles_alexStates', maxn=0x260)[:0x260])
     vram_raw(0x5FE0, db_after('_DATA_17291_')[:0x20])
     return vram
 
