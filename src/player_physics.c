@@ -15,31 +15,26 @@ static void processarColisaoMoto(Jogador *jog, s16 ax, s16 ay)
 
     if (!jog->montado) return;
 
+    if (jog->na_agua)
+    {
+        jog->montado = 0;
+        jog->tem_moto = 0;
+        return;
+    }
+
     for (k = 0; k < 2 && jog->montado; k++)
     {
         s16 fx = ax + frente[k][0];
         s16 fy = ay + frente[k][1];
         u8 attr = levelAttrAt(fx >> 3, fy >> 3);
-        if (attr & 0x80)
+        if ((attr & 0xC0) == 0xC0)
         {
-            if (attr & 0x40)
-            {
-                s16 mx = (fx >> 3) & ~1;
-                s16 my = (fy >> 3) & ~1;
-                u8 tile = levelTileAt(mx, my);
-                levelBreakMetatile(mx, my);
-                blocoQuebradoEfeito(mx, my, tile, jog, 0);
-                XGM2_playPCM(sfx_quebrar, sizeof(sfx_quebrar), SOUND_PCM_CH3);
-            }
-            else
-            {
-                jog->montado = 0;
-                jog->tem_moto = 0;
-                jog->vel_x = 0;
-                jog->vel_y = -0x200;
-                jog->no_chao = 0;
-                jog->timer_invencivel = 24;
-            }
+            s16 mx = (fx >> 3) & ~1;
+            s16 my = (fy >> 3) & ~1;
+            u8 tile = levelTileAt(mx, my);
+            levelBreakMetatile(mx, my);
+            blocoQuebradoEfeito(mx, my, tile, jog, 0);
+            XGM2_playPCM(sfx_quebrar, sizeof(sfx_quebrar), SOUND_PCM_CH3);
         }
     }
 }
