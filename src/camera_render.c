@@ -164,10 +164,10 @@ void hudDraw(void)
     hudDinheiro = jog.dinheiro;
 
     buf[i++] = '$';
-    buf[i++] = ' ';
     numPad(jog.dinheiro, 6, dig);
     for (u8 k = 0; k < 6; k++) buf[i++] = dig[k];
     buf[i] = 0;
     VDP_setTextPalette(PAL3);
-    VDP_drawTextBG(BG_B, buf, 5, 20);
+    VDP_drawTextBG(BG_B, "         ", 5, 22);
+    VDP_drawTextBG(BG_B, buf, 6, 22);
 }
