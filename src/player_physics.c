@@ -10,7 +10,7 @@ static s16 abs16(s16 v)
 
 static void processarColisaoMoto(Jogador *jog, s16 ax, s16 ay)
 {
-    static const s16 frente[2][2] = { {20, 2}, {24, 18} };
+    static const s16 frente[2][2] = { {18, 2}, {22, 18} };
     u8 k;
 
     if (!jog->montado) return;
@@ -79,6 +79,10 @@ static void atualizarVelocidades(Jogador *jog, u16 botoes, u16 botoes_novos, s16
         {
             jog->vel_x -= 0x40;
             if (jog->vel_x < 0x100) jog->vel_x = 0x100;
+        }
+        else if (jog->vel_x < 0x100)
+        {
+            jog->vel_x = 0x100;
         }
     }
     else if (!jog->agachado && !jog->socando)
@@ -158,15 +162,15 @@ static void atualizarVelocidades(Jogador *jog, u16 botoes, u16 botoes_novos, s16
         if ((botoes_novos & BUTTON_C) && jog->no_chao)
         {
             jog->vel_y = jog->montado
-                ? (s16)(-0x200 - (jog->vel_x >> 1)) : -ALEX_PULO_FORCA;
-            jog->timer_pulo = jog->montado ? 16 : ALEX_PULO_TEMPO;
+                ? (s16)(-0x240 - (jog->vel_x >> 1)) : -ALEX_PULO_FORCA;
+            jog->timer_pulo = jog->montado ? 18 : ALEX_PULO_TEMPO;
             jog->no_chao = 0;
             XGM2_playPCM(sfx_pulo, sizeof(sfx_pulo), SOUND_PCM_CH1);
         }
         if ((botoes & BUTTON_C) && jog->timer_pulo > 0 && jog->vel_y < 0)
         {
             jog->vel_y = jog->montado
-                ? (s16)(-0x200 - (jog->vel_x >> 1))
+                ? (s16)(-0x240 - (jog->vel_x >> 1))
                 : (s16)(-ALEX_PULO_FORCA + (abs16(jog->vel_x) >> 2));
             jog->timer_pulo--;
         }
@@ -182,13 +186,14 @@ static void atualizarVelocidades(Jogador *jog, u16 botoes, u16 botoes_novos, s16
 static void aplicarMovimentoEColisao(Jogador *jog, s16 ax, s16 ay)
 {
     s32 nx, ny;
+    s16 colW = jog->montado ? 14 : ALEX_W;
 
     nx = jog->x + jog->vel_x;
     {
         s16 nx_px = pos_px(nx);
         if (jog->vel_x > 0)
         {
-            s16 rx = nx_px + ALEX_W + (jog->na_agua ? 6 : 0);
+            s16 rx = nx_px + colW + (jog->na_agua ? 6 : 0);
             s16 cy1 = jog->na_agua ? ay + 8 : ay + 2;
             s16 cy2 = jog->na_agua ? ay + 15 : ay + ALEX_H - 1;
             u8 hit1 = levelSolidAtPx(rx, cy1);
@@ -200,7 +205,7 @@ static void aplicarMovimentoEColisao(Jogador *jog, s16 ax, s16 ay)
                 jog->y -= 0x100;
             else if (hit1 || hit2)
             {
-                nx = (((rx >> 3) << 3) - ALEX_W - (jog->na_agua ? 6 : 0)) << 8;
+                nx = (((rx >> 3) << 3) - colW - (jog->na_agua ? 6 : 0)) << 8;
                 jog->vel_x = 0;
             }
         }
@@ -224,11 +229,11 @@ static void aplicarMovimentoEColisao(Jogador *jog, s16 ax, s16 ay)
     }
 
     if (lvl_atual == 1 && jog->vel_x > 0 && (ay + ALEX_H) < WATER_LINE_Y &&
-        (ax + ALEX_W) <= SHAFT_RIGHT_X)
+        (ax + colW) <= SHAFT_RIGHT_X)
     {
-        if (pos_px(nx) + ALEX_W > SHAFT_RIGHT_X)
+        if (pos_px(nx) + colW > SHAFT_RIGHT_X)
         {
-            nx = ((SHAFT_RIGHT_X - ALEX_W) << 8);
+            nx = ((SHAFT_RIGHT_X - colW) << 8);
             jog->vel_x = 0;
         }
     }
@@ -242,7 +247,7 @@ static void aplicarMovimentoEColisao(Jogador *jog, s16 ax, s16 ay)
         {
             s16 alt = jog->na_agua ? 19 : ALEX_H;
             s16 by = ny_px + alt;
-            if (levelSolidAtPx(ax + 2, by) || levelSolidAtPx(ax + ALEX_W - 2, by))
+            if (levelSolidAtPx(ax + 2, by) || levelSolidAtPx(ax + colW - 2, by))
             {
                 ny = (((by >> 3) << 3) - alt) << 8;
                 jog->vel_y = 0;
@@ -256,7 +261,7 @@ static void aplicarMovimentoEColisao(Jogador *jog, s16 ax, s16 ay)
         else if (jog->vel_y < 0)
         {
             s16 topo = jog->na_agua ? ny_px + 4 : ny_px;
-            if (levelSolidAtPx(ax + 2, topo) || levelSolidAtPx(ax + ALEX_W - 2, topo))
+            if (levelSolidAtPx(ax + 2, topo) || levelSolidAtPx(ax + colW - 2, topo))
             {
                 ny = ((((topo >> 3) + 1) << 3) - (jog->na_agua ? 4 : 0)) << 8;
                 jog->vel_y = 0;
@@ -271,7 +276,7 @@ static void aplicarMovimentoEColisao(Jogador *jog, s16 ax, s16 ay)
         ax = pos_px(jog->x);
         ay = pos_px(jog->y);
         if (!levelSolidAtPx(ax + 2, ay + ALEX_H + 1) &&
-            !levelSolidAtPx(ax + ALEX_W - 2, ay + ALEX_H + 1))
+            !levelSolidAtPx(ax + colW - 2, ay + ALEX_H + 1))
             jog->no_chao = 0;
     }
 }
