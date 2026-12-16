@@ -82,13 +82,24 @@ static void lojaDesenhar(void)
 
 static void lojaMensagem(const char *linha1, const char *linha2)
 {
+    static const u16 zeros[40] = { 0 };
+    u8 r;
+
     VDP_setTextPalette(PAL3);
-    VDP_drawTextBG(BG_B, "                                        ", 0, 3);
-    VDP_drawTextBG(BG_B, "                                        ", 0, 4);
-    if (linha1) VDP_drawTextBG(BG_B, linha1, (40 - (s16)strlen(linha1)) / 2, 3);
-    if (linha2) VDP_drawTextBG(BG_B, linha2, (40 - (s16)strlen(linha2)) / 2, 4);
+    for (r = 4; r <= 7; r++)
+        VDP_setTileMapDataRect(BG_B, zeros, 0, r, 40, 1, 40, DMA);
+
+    if (linha1)
+    {
+        VDP_drawTextBG(BG_B, "                              ", 5, 4);
+        VDP_drawTextBG(BG_B, "                              ", 5, 5);
+        VDP_drawTextBG(BG_B, "                              ", 5, 6);
+        VDP_drawTextBG(BG_B, "                              ", 5, 7);
+        VDP_drawTextBG(BG_B, linha1, 6, 5);
+        if (linha2) VDP_drawTextBG(BG_B, linha2, 6, 6);
+        XGM2_playPCM(sfx_texto, sizeof(sfx_texto), SOUND_PCM_CH2);
+    }
     lojaMsgTimer = 240;
-    if (linha1) XGM2_playPCM(sfx_texto, sizeof(sfx_texto), SOUND_PCM_CH2);
 }
 
 static void lojaSpriteUpdate(void)
