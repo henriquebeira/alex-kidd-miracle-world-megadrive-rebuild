@@ -1,6 +1,14 @@
 #include "shop_door.h"
 #include "hud_map.h"
 
+#define TILE_LOJA_PRETO (TILE_USER_INDEX + 900)
+#define TILE_LOJA_AZUL  (TILE_USER_INDEX + 901)
+
+static const u32 tileSolidoCor1[8] = {
+    0x11111111, 0x11111111, 0x11111111, 0x11111111,
+    0x11111111, 0x11111111, 0x11111111, 0x11111111
+};
+
 static s16 lojaX, lojaY;
 static s16 lojaVelX, lojaVelY;
 static u8 lojaNoChao, lojaEsquerda;
@@ -73,7 +81,13 @@ static void lojaDesenhar(void)
     VDP_clearPlane(BG_A, TRUE);
     VDP_clearPlane(BG_B, TRUE);
     PAL_setPalette(PAL0, img->palette->data, DMA);
+    PAL_setColor(48 + 1, 0x0000);
+    VDP_loadTileData(tileSolidoCor1, TILE_LOJA_PRETO, 1, DMA);
+    VDP_loadTileData(tileSolidoCor1, TILE_LOJA_AZUL, 1, DMA);
+
     VDP_drawImageEx(BG_A, img, TILE_ATTR_FULL(PAL0, 0, 0, 0, 1), 0, 0, FALSE, TRUE);
+    VDP_fillTileMapRect(BG_B, TILE_ATTR_FULL(PAL0, FALSE, FALSE, FALSE, TILE_LOJA_AZUL), 5, 22, 10, 1);
+
     lojaDesenharPrecos();
     hudResetCache();
     hudDraw();
@@ -81,13 +95,16 @@ static void lojaDesenhar(void)
 
 static void lojaMensagem(const char *linha1, const char *linha2)
 {
+    static const u16 zeros[40] = { 0 };
+    u8 r;
+
     VDP_setTextPalette(PAL3);
-    VDP_drawTextBG(BG_B, "                              ", 5, 4);
-    VDP_drawTextBG(BG_B, "                              ", 5, 5);
-    VDP_drawTextBG(BG_B, "                              ", 5, 6);
-    VDP_drawTextBG(BG_B, "                              ", 5, 7);
+    for (r = 4; r <= 7; r++)
+        VDP_setTileMapDataRect(BG_B, zeros, 0, r, 40, 1, 40, DMA);
+
     if (linha1)
     {
+        VDP_fillTileMapRect(BG_B, TILE_ATTR_FULL(PAL3, FALSE, FALSE, FALSE, TILE_LOJA_PRETO), 4, 4, 32, 4);
         VDP_drawTextBG(BG_B, linha1, 6, 5);
         if (linha2) VDP_drawTextBG(BG_B, linha2, 6, 6);
         XGM2_playPCM(sfx_texto, sizeof(sfx_texto), SOUND_PCM_CH2);
