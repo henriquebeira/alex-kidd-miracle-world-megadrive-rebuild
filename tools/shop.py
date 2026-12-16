@@ -9,8 +9,9 @@ engine/states/shop/handleInterrupt.asm):
   3 itens [dst, src] blocos 3x3 tiles: Sukopako (col 10),
   Power Bracelet (col 14), Teleport Powder (col 18), linha 10
 - tiles: shopInterior.bin -> VRAM $4520, _DATA_15840_ -> $4E00,
-  tiles_magicCapsules -> $5200, tiles_alexStates -> $5420 (17 tiles = 0x220),
-  _DATA_17291_ -> $5FE0 (copias cruas)
+  tiles_magicCapsules -> $5200 (inclui _DATA_16F51_.._DATA_17031_ até $5420),
+  tiles_alexStates -> $5420 (inclui _DATA_170F1_ até $5500),
+  _DATA_17291_ -> $5FE0 (copias cruas, respeitando .dsb via parse_asm)
 - paleta _DATA_1F42_ = paleta da fase 2 (BG + sprites)
 
 Saidas (IMAGE do SGDK, 320x224, arte centrada em (32,16)):
@@ -18,7 +19,6 @@ Saidas (IMAGE do SGDK, 320x224, arte centrada em (32,16)):
                              bit1=bracelete, bit2=po); 0 = os 3 itens
 """
 import os
-import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -29,28 +29,6 @@ from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ORIG = os.path.join(ROOT, 'akmw_orig', 'src')
-
-
-def db_after(label, path=None, maxn=4000):
-    if path is None:
-        path = os.path.join(ORIG, 'data.asm')
-    txt = open(path).read()
-    sec = txt.split(label + ':')[1]
-    vals = []
-    for line in sec.split('\n'):
-        line = line.split(';', 1)[0].strip()
-        m = re.match(r'^\.db\s+(.+)$', line)
-        if m:
-            for t in re.split(r'[,\s]+', m.group(1)):
-                if t.startswith('$'):
-                    vals.append(int(t[1:], 16))
-                elif t:
-                    return vals
-            if len(vals) >= maxn:
-                break
-        elif vals and line.startswith('.INCLUDE'):
-            break
-    return vals
 
 
 def decompress_nametable(data):
@@ -78,10 +56,12 @@ def decompress_nametable(data):
     return out
 
 
-def build_nametable(sold):
+def build_nametable(sold, labels_d, mem_d):
     """sold: conjunto de indices de item vendidos (0=moto,1=bracelete,
     2=po). Item vendido nao e desenhado (original limpa a area)."""
-    nt = decompress_nametable(db_after('shopNametableEntries'))
+    off_nt = labels_d['shopNametableEntries']
+    nt_raw = bytes(mem_d.get(off_nt + i, 0) for i in range(900))
+    nt = decompress_nametable(nt_raw)
 
     def copy_block(src_bytes, dst_addr, rows, cols_bytes):
         de = dst_addr - 0xC800
@@ -92,7 +72,8 @@ def build_nametable(sold):
                     nt[de + r * 0x40 + c] = src_bytes[i]
                 i += 1
 
-    copy_block(db_after('_DATA_15800_')[:64], 0xCB08, 8, 8)
+    off_shopkeeper = labels_d['_DATA_15800_']
+    copy_block(bytes(mem_d.get(off_shopkeeper + i, 0) for i in range(64)), 0xCB08, 8, 8)
 
     labels, mem = parse_asm(os.path.join(ORIG, 'data', 'shop.asm'))
     M = {}
@@ -120,7 +101,7 @@ def build_nametable(sold):
     return nt
 
 
-def build_vram():
+def build_vram(labels_d, mem_d):
     vram = bytearray(0x4000)
 
     def vram_decompress(addr, data):
@@ -130,23 +111,32 @@ def build_vram():
             for i, b in enumerate(bp[p]):
                 vram[base + i * 4 + p] = b
 
-    def vram_raw(addr, data):
-        base = addr & 0x3FFF
-        for i, b in enumerate(data):
+    def vram_raw_from_mem(vram_addr, rom_addr, length):
+        base = vram_addr & 0x3FFF
+        for i in range(length):
             if base + i < len(vram):
-                vram[base + i] = b
+                vram[base + i] = mem_d.get(rom_addr + i, 0)
 
     with open(os.path.join(ORIG, 'data', 'shopInterior.bin'), 'rb') as f:
         vram_decompress(0x4520, f.read())
-    vram_decompress(0x4E00, db_after('_DATA_15840_')[:228])
-    vram_raw(0x5200, db_after('tiles_magicCapsules', maxn=0x1C0)[:0x1C0])
-    vram_raw(0x5420, db_after('tiles_alexStates', maxn=0x260)[:0x260])
-    vram_raw(0x5FE0, db_after('_DATA_17291_')[:0x20])
+
+    off_15840 = labels_d['_DATA_15840_']
+    vram_decompress(0x4E00, [mem_d.get(off_15840 + i, 0) for i in range(228)])
+
+    # tiles_magicCapsules ($16F11) -> $5200..$541F (0x220 bytes: capsulas, medalhoes, bastao/po e topo da moto $9D-$A0)
+    vram_raw_from_mem(0x5200, labels_d['tiles_magicCapsules'], 0x220)
+
+    # tiles_alexStates ($170B1) -> $5420..$55FF (0x1E0 bytes: moto $A1-$A7 e itens)
+    vram_raw_from_mem(0x5420, labels_d['tiles_alexStates'], 0x1E0)
+
+    # _DATA_17291_ ($17291) -> $5FE0..$5FFF (0x20 bytes: ponto de interrogacao '?')
+    vram_raw_from_mem(0x5FE0, labels_d['_DATA_17291_'], 0x20)
+
     return vram
 
 
-def render(sold, vram, pal, pal_spr):
-    nt = build_nametable(sold)
+def render(sold, vram, pal, pal_spr, labels_d, mem_d):
+    nt = build_nametable(sold, labels_d, mem_d)
     img = Image.new('RGB', (256, 192))
     for ty in range(24):
         for tx in range(32):
@@ -195,17 +185,19 @@ def render(sold, vram, pal, pal_spr):
 
 
 def main():
-    vram = build_vram()
+    labels_d, mem_d = parse_asm(os.path.join(ORIG, 'data.asm'))
+    vram = build_vram(labels_d, mem_d)
     pal = [ex.sms_rgb(b) for b in ex.parse_palette('MtEthernalStage2Palette')[:16]]
     pal_spr = [ex.sms_rgb(b) for b in ex.parse_palette('MtEthernalStage2Palette')[16:]]
     variants = [('shop_%d.png' % mask,
                  {k for k in range(3) if mask & (1 << k)})
                 for mask in range(8)]
     for name, sold in variants:
-        img, ncolors = render(sold, vram, pal, pal_spr)
+        img, ncolors = render(sold, vram, pal, pal_spr, labels_d, mem_d)
         img.save(os.path.join(ROOT, 'res', name))
         print(f'  res/{name} escrito (320x224, {ncolors} cores)')
 
 
 if __name__ == '__main__':
     main()
+
