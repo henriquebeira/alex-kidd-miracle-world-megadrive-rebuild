@@ -11,6 +11,8 @@
 #define MAPA_SACO_Y (152 + 16 - 8)
 #define MAPA_VIDAS_X (8 + 32)
 #define MAPA_VIDAS_Y (168 + 16)
+#define MAPA_SUNSTONE_X (0x58 + 32)
+#define MAPA_SUNSTONE_Y (0x98 + 16)
 #define MAPA_BRACELETE_X (112 + 32)
 #define MAPA_BRACELETE_Y (152 + 16)
 #define MAPA_PO_X (176 + 32)
@@ -31,6 +33,7 @@ static Sprite *sprScoreTxt = NULL;
 static Sprite *sprDigitos[MAX_DIGITOS_MAPA];
 static u16 nDigitosMapa = 0;
 
+static Sprite *sprIconeSunstone = NULL;
 static Sprite *sprIconeBracelete = NULL;
 static Sprite *sprIconePo = NULL;
 static Sprite *sprSetaItem = NULL;
@@ -102,10 +105,12 @@ void showMap(void)
     mapaNumero(jog.vidas, 48 + 32, 176 + 16);
     mapaNumero(score, 168 + 32, 176 + 16);
 
+    if (sprIconeSunstone) { SPR_releaseSprite(sprIconeSunstone); sprIconeSunstone = NULL; }
     if (sprIconeBracelete) { SPR_releaseSprite(sprIconeBracelete); sprIconeBracelete = NULL; }
     if (sprIconePo) { SPR_releaseSprite(sprIconePo); sprIconePo = NULL; }
     if (sprSetaItem) { SPR_releaseSprite(sprSetaItem); sprSetaItem = NULL; }
 
+    sprIconeSunstone = SPR_addSprite(&spr_icone_sunstone, MAPA_SUNSTONE_X, MAPA_SUNSTONE_Y, TILE_ATTR(PAL0, 0, 0, 0));
     if (jog.tem_bracelete)
         sprIconeBracelete = SPR_addSprite(&spr_icone_bracelete, MAPA_BRACELETE_X, MAPA_BRACELETE_Y, TILE_ATTR(PAL0, 0, 0, 0));
     if (jog.tem_po)
@@ -133,6 +138,7 @@ static void exitMap(void)
     for (i = 0; i < nDigitosMapa; i++)
         if (sprDigitos[i]) SPR_releaseSprite(sprDigitos[i]);
     nDigitosMapa = 0;
+    if (sprIconeSunstone) { SPR_releaseSprite(sprIconeSunstone); sprIconeSunstone = NULL; }
     if (sprIconeBracelete) { SPR_releaseSprite(sprIconeBracelete); sprIconeBracelete = NULL; }
     if (sprIconePo) { SPR_releaseSprite(sprIconePo); sprIconePo = NULL; }
     if (sprSetaItem) { SPR_releaseSprite(sprSetaItem); sprSetaItem = NULL; }
