@@ -52,6 +52,22 @@ static const Image *lojaImagem(void)
     }
 }
 
+static void lojaDesenharPrecos(void)
+{
+    static const char *nomesPrecos[3] = { "$200", "$100", "$100" };
+    static const u16 colPrecos[3] = { 13, 17, 21 };
+    u8 k;
+
+    VDP_setTextPalette(PAL3);
+    for (k = 0; k < 3; k++)
+    {
+        if (lojaVendidos & (1 << k))
+            VDP_drawTextBG(BG_B, "    ", colPrecos[k], 10);
+        else
+            VDP_drawTextBG(BG_B, nomesPrecos[k], colPrecos[k], 10);
+    }
+}
+
 static void lojaDesenhar(void)
 {
     const Image *img = lojaImagem();
@@ -59,6 +75,7 @@ static void lojaDesenhar(void)
     VDP_clearPlane(BG_B, TRUE);
     PAL_setPalette(PAL0, img->palette->data, DMA);
     VDP_drawImageEx(BG_A, img, TILE_ATTR_FULL(PAL0, 0, 0, 0, 1), 0, 0, FALSE, TRUE);
+    lojaDesenharPrecos();
     hudResetCache();
     hudDraw();
 }
@@ -66,10 +83,10 @@ static void lojaDesenhar(void)
 static void lojaMensagem(const char *linha1, const char *linha2)
 {
     VDP_setTextPalette(PAL3);
-    VDP_drawText("                                        ", 0, 2);
-    VDP_drawText("                                        ", 0, 3);
-    if (linha1) VDP_drawText(linha1, (40 - (s16)strlen(linha1)) / 2, 2);
-    if (linha2) VDP_drawText(linha2, (40 - (s16)strlen(linha2)) / 2, 3);
+    VDP_drawTextBG(BG_B, "                                        ", 0, 3);
+    VDP_drawTextBG(BG_B, "                                        ", 0, 4);
+    if (linha1) VDP_drawTextBG(BG_B, linha1, (40 - (s16)strlen(linha1)) / 2, 3);
+    if (linha2) VDP_drawTextBG(BG_B, linha2, (40 - (s16)strlen(linha2)) / 2, 4);
     lojaMsgTimer = 240;
     if (linha1) XGM2_playPCM(sfx_texto, sizeof(sfx_texto), SOUND_PCM_CH2);
 }
