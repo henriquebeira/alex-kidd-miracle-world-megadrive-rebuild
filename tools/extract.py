@@ -29,10 +29,46 @@ def c_array(name, values, per_line=16):
 
 def md_color(sms_byte):
     r = sms_byte & 3
-    g = (sms_byte >> 2) & 3
-    b = (sms_byte >> 4) & 3
+    g = (sms_byte // 4) & 3
+    b = (sms_byte // 16) & 3
     conv = lambda v: 0 if v == 0 else 2 * v + 1
-    return (conv(b) \n\n')
+    return (conv(b) * 512) + (conv(g) * 32) + (conv(r) * 2)
+
+
+def map_stage1_entity(tname):
+    mapping = {
+        'ENTITY_MONSTERBIRD_LEFT': 0,
+        'ENTITY_MONSTERBIRD_RIGHT': 1,
+        'ENTITY_SMALL_FISH_LEFT': 2,
+        'ENTITY_KILLER_FISH_LEFT': 3,
+        'ENTITY_MERMAN': 4,
+        'ENTITY_RICE_BALL': 5,
+    }
+    return mapping.get(tname, 0)
+
+
+def map_stage2_entity(tname):
+    if 'GOOSEKA' in tname:
+        return 8
+    if 'FROG' in tname:
+        return 7
+    if 'SCORPION' in tname or 'FLAME' in tname:
+        return 6
+    if 'MONSTERBIRD_RIGHT' in tname:
+        return 1
+    return 0
+
+
+def write_level1(metatiles):
+    tiles, attrs = build_level1(metatiles)
+    flat_tiles = [tiles[y][x] for y in range(LEVEL1_H_TILES) for x in range(LEVEL1_W_TILES)]
+    flat_attrs = [attrs[y][x] for y in range(LEVEL1_H_TILES) for x in range(LEVEL1_W_TILES)]
+    ents = build_entities()
+    rows = ['    {%d, %d, %d},  /* tela %d: %s */' % (
+        map_stage1_entity(e['type']), e['x'], e['y'], e['screen'], e['type']) for e in ents]
+
+    with open(os.path.join(ROOT, 'src', 'level1_data.h'), 'w') as f:
+        f.write('#ifndef LEVEL1_DATA_H\n#define LEVEL1_DATA_H\n\n#include <genesis.h>\n\n')
         f.write('#define LEVEL1_W %d\n#define LEVEL1_H %d\n' % (LEVEL1_W_TILES, LEVEL1_H_TILES))
         f.write('#define LEVEL1_SPAWN_X 32\n#define LEVEL1_SPAWN_Y 88\n')
         f.write('extern const u8 level1_tiles[%d];\n' % len(flat_tiles))
