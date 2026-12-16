@@ -7,7 +7,8 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from extract_sprites import (
-    ROOT, build_alex_png, build_enemies_png, decode_tile32, sms_rgb,
+    ROOT, build_alex_png, build_enemies_png, decode_tile, decode_tile32,
+    desc_at, frame_tiles, parse_files, render_sprite_frame, sms_rgb,
 )
 from extract_levels import (
     LEVEL1_H_TILES, LEVEL1_W_TILES, LEVEL2_H_TILES, LEVEL2_W_TILES,
