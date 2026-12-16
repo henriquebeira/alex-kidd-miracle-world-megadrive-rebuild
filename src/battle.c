@@ -33,19 +33,19 @@ static void batalhaAlexIdleImg(void)
 static void batalhaPlacar(void)
 {
     VDP_setTextPalette(PAL3);
-    VDP_drawTextBG(BG_B, "ALEX", 8, 3);
-    VDP_drawTextBG(BG_B, "HEAD", 27, 3);
-    VDP_drawTextBG(BG_B, (vitoriasAlex == 0) ? "o o" : ((vitoriasAlex == 1) ? "* o" : "* *"), 8, 4);
-    VDP_drawTextBG(BG_B, (vitoriasBoss == 0) ? "o o" : ((vitoriasBoss == 1) ? "* o" : "* *"), 27, 4);
+    VDP_drawTextBG(BG_B, "ALEX", 8, 2);
+    VDP_drawTextBG(BG_B, "HEAD", 27, 2);
+    VDP_drawTextBG(BG_B, (vitoriasAlex == 0) ? "o o" : ((vitoriasAlex == 1) ? "* o" : "* *"), 8, 3);
+    VDP_drawTextBG(BG_B, (vitoriasBoss == 0) ? "o o" : ((vitoriasBoss == 1) ? "* o" : "* *"), 27, 3);
 }
 
 static void batalhaBalao(void)
 {
     static const SpriteDefinition *maos[3] = { &spr_mao0, &spr_mao1, &spr_mao2 };
-    VDP_drawImageEx(BG_B, &img_nuvem, TILE_ATTR_FULL(PAL2, TRUE, FALSE, FALSE, TILE_USER_INDEX + 860), 8, 9, FALSE, TRUE);
+    VDP_drawImageEx(BG_B, &img_nuvem, TILE_ATTR_FULL(PAL2, TRUE, FALSE, FALSE, TILE_USER_INDEX + 860), 8, 10, FALSE, TRUE);
     batalhaPlacar();
     if (sprMao) SPR_releaseSprite(sprMao);
-    sprMao = SPR_addSprite(maos[escolhaAlex], 72, 72, TILE_ATTR(PAL2, 0, 0, 0));
+    sprMao = SPR_addSprite(maos[escolhaAlex], 72, 80, TILE_ATTR(PAL2, 0, 0, 0));
 }
 
 static void batalhaTexto(const char *l1, const char *l2, const char *l3, const char *l4)
@@ -53,7 +53,7 @@ static void batalhaTexto(const char *l1, const char *l2, const char *l3, const c
     static const u16 zeros[40] = { 0 };
     u8 r;
     VDP_setTextPalette(PAL3);
-    for (r = 24; r < 28; r++)
+    for (r = 5; r < 9; r++)
         VDP_setTileMapDataRect(BG_B, zeros, 0, r, 40, 1, 40, DMA);
 
     batalhaBossImg(&img_gooseka_danca0);
@@ -61,10 +61,10 @@ static void batalhaTexto(const char *l1, const char *l2, const char *l3, const c
     if (batalhaFase >= 2) batalhaBalao();
     else batalhaPlacar();
 
-    if (l1) VDP_drawTextBG(BG_B, l1, 4, 24);
-    if (l2) VDP_drawTextBG(BG_B, l2, 4, 25);
-    if (l3) VDP_drawTextBG(BG_B, l3, 4, 26);
-    if (l4) VDP_drawTextBG(BG_B, l4, 4, 27);
+    if (l1) VDP_drawTextBG(BG_B, l1, 4, 5);
+    if (l2) VDP_drawTextBG(BG_B, l2, 4, 6);
+    if (l3) VDP_drawTextBG(BG_B, l3, 4, 7);
+    if (l4) VDP_drawTextBG(BG_B, l4, 4, 8);
     if (l1) XGM2_playPCM(sfx_texto, sizeof(sfx_texto), SOUND_PCM_CH2);
 }
 
