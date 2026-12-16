@@ -144,10 +144,11 @@ def main():
         (0, 8, capsule_tiles[3], False), (8, 8, capsule_tiles[4], False),
     ], pal_map, pal_pause)
 
-    # Icone do Medalhao do Sol / Sunstone (16x16): tiles [0],[0]flip,[1],[1]flip
+    # Icone do Medalhao do Sol / Sunstone (16x16): tiles $D1..$D4 (_DATA_16FB1_[0..3])
+    sunstone_tiles = get_tiles(labels_d, mem_d, '_DATA_16FB1_', 4)
     save_map_icon('sunstone_icon.png', [
-        (0, 0, capsule_tiles[0], False), (8, 0, capsule_tiles[0], True),
-        (0, 8, capsule_tiles[1], False), (8, 8, capsule_tiles[1], True),
+        (0, 0, sunstone_tiles[0], False), (8, 0, sunstone_tiles[1], False),
+        (0, 8, sunstone_tiles[2], False), (8, 8, sunstone_tiles[3], False),
     ], pal_map, pal_pause)
 
     item_defs = ('\n/* Itens (res/items.png, gerado por tools/items.py) */\n'
