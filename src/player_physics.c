@@ -8,17 +8,27 @@ static s16 abs16(s16 v)
     return (v < 0) ? -v : v;
 }
 
+static void destruirMoto(Jogador *jog)
+{
+    jog->montado = 0;
+    jog->tem_moto = 0;
+    jog->vel_x = -0x100;
+    jog->vel_y = -0x280;
+    jog->no_chao = 0;
+    jog->timer_invencivel = 60;
+    XGM2_playPCM(sfx_quebrar, sizeof(sfx_quebrar), SOUND_PCM_CH3);
+}
+
 static void processarColisaoMoto(Jogador *jog, s16 ax, s16 ay)
 {
-    static const s16 frente[2][2] = { {18, 2}, {22, 18} };
+    static const s16 frente[2][2] = { {24, 4}, {24, 18} };
     u8 k;
 
     if (!jog->montado) return;
 
     if (jog->na_agua)
     {
-        jog->montado = 0;
-        jog->tem_moto = 0;
+        destruirMoto(jog);
         return;
     }
 
@@ -35,6 +45,11 @@ static void processarColisaoMoto(Jogador *jog, s16 ax, s16 ay)
             levelBreakMetatile(mx, my);
             blocoQuebradoEfeito(mx, my, tile, jog, 0);
             XGM2_playPCM(sfx_quebrar, sizeof(sfx_quebrar), SOUND_PCM_CH3);
+        }
+        else if (attr & 0x80)
+        {
+            destruirMoto(jog);
+            return;
         }
     }
 }
@@ -186,7 +201,7 @@ static void atualizarVelocidades(Jogador *jog, u16 botoes, u16 botoes_novos, s16
 static void aplicarMovimentoEColisao(Jogador *jog, s16 ax, s16 ay)
 {
     s32 nx, ny;
-    s16 colW = jog->montado ? 14 : ALEX_W;
+    s16 colW = jog->montado ? 24 : ALEX_W;
 
     nx = jog->x + jog->vel_x;
     {
