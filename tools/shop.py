@@ -9,7 +9,7 @@ engine/states/shop/handleInterrupt.asm):
   3 itens [dst, src] blocos 3x3 tiles: Sukopako (col 10),
   Power Bracelet (col 14), Teleport Powder (col 18), linha 10
 - tiles: shopInterior.bin -> VRAM $4520, _DATA_15840_ -> $4E00,
-  tiles_magicCapsules -> $5200, tiles_alexStates -> $5420,
+  tiles_magicCapsules -> $5200, tiles_alexStates -> $5480,
   _DATA_17291_ -> $5FE0 (copias cruas)
 - paleta _DATA_1F42_ = paleta da fase 2 (BG + sprites)
 
@@ -140,7 +140,7 @@ def build_vram():
         vram_decompress(0x4520, f.read())
     vram_decompress(0x4E00, db_after('_DATA_15840_')[:228])
     vram_raw(0x5200, db_after('tiles_magicCapsules', maxn=0x1C0)[:0x1C0])
-    vram_raw(0x5420, db_after('tiles_alexStates', maxn=0x1E0)[:0x1E0])
+    vram_raw(0x5480, db_after('tiles_alexStates', maxn=0x1E0)[:0x1E0])
     vram_raw(0x5FE0, db_after('_DATA_17291_')[:0x20])
     return vram
 
@@ -170,8 +170,6 @@ def render(sold, vram, pal, pal_spr):
     colors = sorted(scr.getcolors(maxcolors=1000000), reverse=True)
     pal16 = [c for _, c in colors]
     ncolors = len(pal16)
-    # 18 cores (BG + sprites do lojista): funde os pares mais proximos
-    # ate caber em 16 (uma paleta PAL0 no MD).
     remap = {c: c for c in pal16}
     while len(pal16) > 16:
         best = None
@@ -200,8 +198,6 @@ def main():
     vram = build_vram()
     pal = [ex.sms_rgb(b) for b in ex.parse_palette('MtEthernalStage2Palette')[:16]]
     pal_spr = [ex.sms_rgb(b) for b in ex.parse_palette('MtEthernalStage2Palette')[16:]]
-    # 8 variantes: mascara de vendidos (bit0=moto, bit1=bracelete,
-    # bit2=po) no nome do arquivo.
     variants = [('shop_%d.png' % mask,
                  {k for k in range(3) if mask & (1 << k)})
                 for mask in range(8)]
