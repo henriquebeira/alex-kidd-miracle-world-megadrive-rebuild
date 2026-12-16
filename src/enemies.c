@@ -25,8 +25,8 @@ void enemyGeom(u8 tipo, s16 *anchorX, s16 *anchorY,
             *boxX = 4; *boxY = 10; *boxW = 15; *boxH = 13;
             break;
         case ENEMY_FROG:
-            *anchorX = 8; *anchorY = 8;
-            *boxX = 8; *boxY = 8; *boxW = 15; *boxH = 15;
+            *anchorX = 8; *anchorY = 12;
+            *boxX = 8; *boxY = 12; *boxW = 15; *boxH = 15;
             break;
         default:
             *anchorX = 8; *anchorY = 4;
@@ -138,6 +138,7 @@ void inimigosUpdate(Jogador *jog, s16 camX, s16 camY, u16 *score)
 {
     u16 i;
     s16 alexX = pos_px(jog->x), alexY = pos_px(jog->y);
+    s16 alexW = jog->montado ? 24 : ALEX_W;
     s16 px, py, pw, ph;
     u8 socoAtivo = jogadorCaixaSoco(jog, &px, &py, &pw, &ph);
     debrisUpdate(camX, camY);
@@ -238,9 +239,32 @@ void inimigosUpdate(Jogador *jog, s16 camX, s16 camY, u16 *score)
             ex = pos_px(e->x);
             ey = pos_px(e->y);
             if (jog->estado != ALEX_MORTO && jog->timer_invencivel == 0 &&
-                enemyBoxesOverlap(alexX, alexY, ALEX_W, ALEX_H, ex + bx, ey + by, bw, bh))
+                enemyBoxesOverlap(alexX, alexY, alexW, ALEX_H, ex + bx, ey + by, bw, bh))
             {
-                if (jog->montado || (socoAtivo && enemyBoxesOverlap(px, py, pw, ph, ex + bx, ey + by, bw, bh)))
+                if (jog->montado)
+                {
+                    /* Moto atropela inimigos, mas quebra se bater na bola de fogo (tela >= 10 na fase 2) */
+                    if (lvl_atual == 2 && e->tipo == ENEMY_SCORPION && ex >= 2560)
+                    {
+                        jog->montado = 0;
+                        jog->tem_moto = 0;
+                        jog->vel_x = -0x100;
+                        jog->vel_y = -0x280;
+                        jog->no_chao = 0;
+                        jog->timer_invencivel = 60;
+                        fumacaSpawn(alexX, alexY);
+                        XGM2_playPCM(sfx_quebrar, sizeof(sfx_quebrar), SOUND_PCM_CH3);
+                    }
+                    else
+                    {
+                        e->ativo = 0;
+                        if (e->spr) SPR_setVisibility(e->spr, HIDDEN);
+                        *score += 200;
+                        fumacaSpawn(ex, ey);
+                        XGM2_playPCM(sfx_fumaca, sizeof(sfx_fumaca), SOUND_PCM_CH2);
+                    }
+                }
+                else if (socoAtivo && enemyBoxesOverlap(px, py, pw, ph, ex + bx, ey + by, bw, bh))
                 {
                     e->ativo = 0;
                     if (e->spr) SPR_setVisibility(e->spr, HIDDEN);
@@ -278,7 +302,7 @@ void inimigosUpdate(Jogador *jog, s16 camX, s16 camY, u16 *score)
 
     bolhasUpdate(jog, camX, camY);
     dinheiroUpdate(jog, camX, camY);
-    itemUpdate(jog, camX, camY);
-    fantasmaUpdate(jog, camX, camY);
-    shockwaveUpdate(jog, camX, camY, score);
+itemUpdate(jog, camX, camY);
+fantasmaUpdate(jog, camX, camY);
+shockwaveUpdate(jog, camX, camY, score);
 }
