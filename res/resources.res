@@ -101,3 +101,5 @@ IMAGE img_titulo_stage5 "title_stage5.png" FAST
 SPRITE spr_debris "debris.png" 1 1 FAST 0
 SPRITE spr_fumaca "fumaca.png" 3 3 FAST 0
 SPRITE spr_alex_nado_soco "alex_nado_soco.png" 5 4 FAST 0
+SPRITE spr_icone_sunstone "sunstone_icon.png" 2 2 NONE 0
+
