@@ -9,6 +9,11 @@ static const u32 tileSolidoCor1[8] = {
     0x11111111, 0x11111111, 0x11111111, 0x11111111
 };
 
+static const u32 tileSolidoCor2[8] = {
+    0x22222222, 0x22222222, 0x22222222, 0x22222222,
+    0x22222222, 0x22222222, 0x22222222, 0x22222222
+};
+
 static s16 lojaX, lojaY;
 static s16 lojaVelX, lojaVelY;
 static u8 lojaNoChao, lojaEsquerda;
@@ -82,11 +87,11 @@ static void lojaDesenhar(void)
     VDP_clearPlane(BG_B, TRUE);
     PAL_setPalette(PAL0, img->palette->data, DMA);
     PAL_setColor(48 + 1, 0x0000);
+    PAL_setColor(48 + 2, img->palette->data[0]);
     VDP_loadTileData(tileSolidoCor1, TILE_LOJA_PRETO, 1, DMA);
-    VDP_loadTileData(tileSolidoCor1, TILE_LOJA_AZUL, 1, DMA);
+    VDP_loadTileData(tileSolidoCor2, TILE_LOJA_AZUL, 1, DMA);
 
-    VDP_drawImageEx(BG_A, img, TILE_ATTR_FULL(PAL0, 0, 0, 0, 1), 0, 0, FALSE, TRUE);
-    VDP_fillTileMapRect(BG_B, TILE_ATTR_FULL(PAL0, FALSE, FALSE, FALSE, TILE_LOJA_AZUL), 5, 22, 10, 1);
+    VDP_drawImageEx(BG_A, img, TILE_ATTR_FULL(PAL0, FALSE, FALSE, FALSE, 1), 0, 0, FALSE, TRUE);
 
     lojaDesenharPrecos();
     hudResetCache();
@@ -104,7 +109,7 @@ static void lojaMensagem(const char *linha1, const char *linha2)
 
     if (linha1)
     {
-        VDP_fillTileMapRect(BG_B, TILE_ATTR_FULL(PAL3, FALSE, FALSE, FALSE, TILE_LOJA_PRETO), 4, 4, 32, 4);
+        VDP_fillTileMapRect(BG_B, TILE_ATTR_FULL(PAL3, TRUE, FALSE, FALSE, TILE_LOJA_PRETO), 4, 4, 32, 4);
         VDP_drawTextBG(BG_B, linha1, 6, 5);
         if (linha2) VDP_drawTextBG(BG_B, linha2, 6, 6);
         XGM2_playPCM(sfx_texto, sizeof(sfx_texto), SOUND_PCM_CH2);
