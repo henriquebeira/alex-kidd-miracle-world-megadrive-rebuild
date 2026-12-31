@@ -8,6 +8,8 @@ ja saiu divergente quando calculado numa ROM anterior ao rebuild final
 (m451+). Rodar sempre depois do build, antes de zipar.
 Uso: python3 tools/pack_rom.py [rom.bin] [saida.zip]
 """
+import os
+import stat
 import struct
 import sys
 import zipfile
@@ -28,7 +30,16 @@ assert end == SIZE - 1, f"fim declarado no cabecalho: {end:#x}, esperado {SIZE-1
 chk = sum(struct.unpack(">%dH" % ((SIZE - 0x200) // 2),
                         data[0x200:])) & 0xFFFF
 struct.pack_into(">H", data, 0x18E, chk)
-open(src, "wb").write(data)
+# No CI o SGDK roda em container (root) e out/rom.bin nasce sem escrita
+# p/ o usuario do runner (Actions #141: Permission denied). Tenta soltar
+# a escrita; se o dono for outro usuario, o workflow precisa de
+# `sudo chown -R` em out/ apos o docker (ver build.yml).
+try:
+    os.chmod(src, os.stat(src).st_mode | stat.S_IWUSR)
+except OSError:
+    pass
+with open(src, "wb") as f:
+    f.write(data)
 print(f"{src}: {len(data)} bytes, fim {end:#x}, checksum {chk:04x}")
 
 if dst:
