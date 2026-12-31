@@ -12,33 +12,11 @@ jobs:
       - name: Baixar código do repositório
         uses: actions/checkout@v4
 
-      - name: Baixar dados originais de fases do akmw
-        uses: actions/checkout@v4
-        with:
-          repository: lhsazevedo/akmw
-          path: akmw_orig
-
-      - name: Extrair dados da fase 1 a partir do original
-        run: |
-          sudo apt-get update && sudo apt-get install -y python3-pil ffmpeg
-          python3 tools/extract.py
-          python3 tools/title.py
-          python3 tools/map.py
-          python3 tools/items.py
-          python3 tools/shop.py
-          python3 tools/battle.py
-          python3 tools/demo.py
-          # SFX reais do original: interpreta o motor de som do
-          # disassembly e renderiza o PSG para WAV (tools/psg_render.py).
-          python3 tools/psg_render.py
-
-      - name: Baixar músicas VGM do repo antigo
-        run: |
-          BASE="https://raw.githubusercontent.com/henriquebeira/alex-kidd-miracle-world-megadrive/main/res"
-          curl -fsSL "$BASE/underwater.vgm" -o res/underwater.vgm
-          # Os .vgm do repo antigo estão compactados com gzip (mesmo com extensão .vgm)
-          for v in res/underwater.vgm; do gzip -dc "$v" > "$v.tmp" && mv "$v.tmp" "$v"; done
-          ls -l res/*.vgm res/sfx_*.wav
+      # NÃO regenerar assets aqui: o repositório já contém src/ e res/
+      # completos (m477/1.1). Os tools de extração da época dos marcos
+      # 1-2 (extract.py etc.) sobrescrevem arquivos que evoluíram depois
+      # (sprites_data.h sem ALEX_CLIMB*, palettes.c só fases 1-2,
+      # alex.png/enemies.png menores) e quebram o build.
 
       - name: Compilar com SGDK
         run: |
@@ -51,6 +29,9 @@ jobs:
           IMG="${P1}.${P2}.${P3}/${P4}/${P5}"
           docker run --rm -v "$PWD":/m68k "$IMG"
           ls -l out/rom.bin
+
+      - name: Empacotar ROM (2 MB + checksum)
+        run: python3 tools/pack_rom.py out/rom.bin
 
       - name: Upload ROM
         uses: actions/upload-artifact@v4
