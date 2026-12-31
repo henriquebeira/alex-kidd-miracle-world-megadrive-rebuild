@@ -113,6 +113,17 @@ def write_level2(metatiles):
 
 
 def main():
+    # Repo completo (m477/1.1): este extrator e da epoca dos marcos 1-2 e
+    # sobrescreveria arquivos que evoluiram depois (sprites_data.h sem
+    # ALEX_BOAT*/ALEX_CLIMB*/ALEX_FALL e sem inimigos das fases 3+,
+    # palettes.c so fases 1-2, alex.png/enemies.png menores), quebrando
+    # o build do Actions. Com o repo completo, nao regenerar.
+    if not os.environ.get('FORCE_EXTRACT'):
+        hdr = os.path.join(ROOT, 'src', 'sprites_data.h')
+        if os.path.exists(hdr) and 'ALEX_CLIMB0' in open(hdr).read():
+            print('  repo completo detectado: pulando extract.py '
+                  '(FORCE_EXTRACT=1 forca a regeneracao)')
+            return
     os.makedirs(os.path.join(ROOT, 'res'), exist_ok=True)
     os.makedirs(os.path.join(ROOT, 'src'), exist_ok=True)
 

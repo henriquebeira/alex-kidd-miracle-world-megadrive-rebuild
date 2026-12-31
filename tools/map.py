@@ -42,6 +42,14 @@ ORIG = os.path.join(ROOT, 'akmw_orig', 'src')
 
 
 def main():
+    # Repo completo (m477/1.1): nao regenerar por cima dos assets
+    # commitados (ver guard em tools/extract.py).
+    if not os.environ.get('FORCE_EXTRACT'):
+        hdr = os.path.join(ROOT, 'src', 'sprites_data.h')
+        if os.path.exists(hdr) and 'ALEX_CLIMB0' in open(hdr).read():
+            print('  repo completo detectado: pulando map.py '
+                  '(FORCE_EXTRACT=1 forca a regeneracao)')
+            return
     # ---- tiles do mapa
     with open(os.path.join(ORIG, 'graphics', 'map.bin'), 'rb') as f:
         raw = f.read()

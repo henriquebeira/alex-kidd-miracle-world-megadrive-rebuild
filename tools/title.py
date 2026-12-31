@@ -172,6 +172,14 @@ def render_title_sprites(pal_spr_rgb):
 
 
 def main():
+    # Repo completo (m477/1.1): nao regenerar por cima dos assets
+    # commitados (ver guard em tools/extract.py).
+    if not os.environ.get('FORCE_EXTRACT'):
+        hdr = os.path.join(ROOT, 'src', 'sprites_data.h')
+        if os.path.exists(hdr) and 'ALEX_CLIMB0' in open(hdr).read():
+            print('  repo completo detectado: pulando title.py '
+                  '(FORCE_EXTRACT=1 forca a regeneracao)')
+            return
     # ---- tiles
     with open(os.path.join(ORIG, 'data', 'titleScreen.bin'), 'rb') as f:
         raw = f.read()
