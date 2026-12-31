@@ -1,81 +1,125 @@
-# AKMW Mega Drive — rebuild do zero
+# Alex Kidd in Miracle World — Mega Drive (rebuild)
 
-Port de **Alex Kidd in Miracle World** (Master System, 1986) para Mega Drive,
-em C com SGDK v2.00, refeito do zero a partir do disassembly original.
+Port fiel de **Alex Kidd in Miracle World** (Master System, 1986) para
+**Mega Drive**, em C com SGDK, refeito do zero a partir do disassembly
+original — não é emulação nem conversão automática.
 
-- Original (referência fiel): https://github.com/lhsazevedo/akmw
-  (cópia local somente-leitura em `akmw_orig/`)
-- Repo antigo do Henrique (só referência do que já foi tentado — NÃO editar):
-  `henriquebeira/alex-kidd-miracle-world-megadrive`, main em `e7d1846`
-- **Repositório de destino:** `henriquebeira/alex-kidd-miracle-world-megadrive-rebuild`
-  (público), criado pelo Henrique em 10/12 depois que a criação pelo App
-  falhou com 403. Este é o primeiro commit nele, branch `main`.
+- **Versão atual: 1.1** (build **m477**, 29/12/2026)
+- ROM: `Alex Kidd in Miracle World (BR) [Mega Drive 1.1].bin` (2 MB,
+  cabeçalho e checksum corrigidos por `tools/pack_rom.py`)
+- Original de referência: https://github.com/lhsazevedo/akmw
+  (cópia local somente-leitura em `akmw_orig/`, fora do GitHub)
+- Título mantém o © SEGA 1986 original, com **HBEIRA 2026** embaixo.
 
-## Status
+> Regra do projeto: tudo o mais próximo do original — mecânicas, sprites,
+> cores, sons, tempos, posições e hitboxes extraídos da fonte original.
+> As exceções pedidas pelo Henrique estão listadas abaixo e sinalizadas.
 
-- **Auditoria do original:** concluída (ver `PLANO.md`).
-- **Marco 1 (título + Parte 1 jogável):** esqueleto criado, NÃO implementado/testado.
-- **Marco 2 (Parte 2 + shop + moto):** não iniciado.
-- **Build/teste:** liberados pelo Henrique em 10/12 ("Sim, pode construir e
-  testar"), após o bloqueio pela verificação de risco de execução do conteúdo
-  de `akmw_orig/`.
+## O que tem
+
+- **As 17 fases jogáveis**, do Mt. Eternal ao Cragg Lake e ao final,
+  incluindo lojas, moto Sukopako, Peticopter, barco, Castelo do Janken,
+  segredos (Mt. Kave, telas 25/34 do castelo etc.) e os chefes de jokenpo
+  Guusuka, Chokkinna, Papurin e Janken.
+- **7 idiomas na mesma ROM**, no menu antes do título:
+  ENGLISH / にほんご / BRASILEIRO / ESPAÑOL / FRANÇAIS / ITALIANO / DEUTSCH.
+  Todos traduzidos a partir dos **textos japoneses originais**, sem censura
+  (ex.: 「くそっ」 = "Merda!" / "SHIT!"); o inglês deixou de ser o ocidental
+  oficial e foi retraduzido do japonês. Katakana extraído da ROM japonesa.
+- **Itens fiéis ao original**: Cápsula A (cápsula arremessada/pousa e solta
+  8 mini Alex de corpo inteiro, 1 golpe cada — boi e urso levam 8),
+  Cápsula B, pó, bracelete, bengala de voo, bola da telepatia etc.
+- **Sons extraídos do PSG original** (o jogo é só PSG, sem FM), incluindo
+  efeitos que faltavam: armadilha de chão, queda ao perder
+  Peticopter/barco, cápsula, orbe do Janken, bloco descendente etc.
+- **Demos do título** (fases 2–5) com os comandos originais.
+- **Stage select** de teste (esquerda/direita, entra com +1000 de dinheiro).
+
+## Controles
+
+- Direcional: andar / nadar / voar
+- **B**: soco (e tiro no Peticopter/barco)
+- **C**: pulo
+- **A**: sem função
+- **START**: mapa/inventário
+- Continue no GAME OVER: segurar **cima + B 4×** com $400
+  ⚠️ (no original são 8×; redução pedida pelo Henrique)
+
+## ⚠️ Exceções em relação ao original (pedidas pelo Henrique)
+
+- Continue com 4× cima+B (original: 8×), mantendo os $400.
+- 7 idiomas e caixa de diálogo larga (até 32 letras/linha, adaptável).
+- Nome dos chefes sobre eles também em inglês/português (como no japonês).
+- Técnica do final como "Punho Quebra-Blocos" e equivalentes nos idiomas
+  latinos (original: ブロッ拳 / Brokken, nome próprio sem tradução literal);
+  "Rei Thunder" e equivalentes (original: サンダーおう).
+- Caixa estrela com o som dos blocos normais (original tem som próprio $A3).
+- Som de queda mais baixo e cortando no pouso.
+- Morrer na superfície da Fathom 2 renasce equipado com o Peticopter.
+- Peixinho pequeno com a caixa que mata 1px mais tolerante; hitboxes de
+  inimigos 1px menores (a caixa de dano do Alex é a original, por estado).
+- Pedras do Sol/Lua com som ao colocar (original é mudo).
+- Mini da Cápsula A dando dano no boi durante o recuo (original atravessa
+  sem dano); urso com a arma levantada golpeia após 3 socos seguidos do
+  Alex (original: socar sem parar reinicia o levantado e o golpe nunca sai).
+- Alex cai da altura máxima da tela na sala da porta Sol/Lua da fase 17
+  (original nasce direto no chão).
+- Saco de dinheiro grande vale 20 (original: 10); Alex anda até 320px na
+  fase 1; topos de Blakwoods/Mt. Kave/Nibana preenchidos para a tela maior
+  do Mega; Peticopter sai da loja no chão (original flutua 8px); pó cessa
+  ao entrar no jokenpo; texto final mais lento e FIM DE JOGO por 5 s;
+  Pedra da Lua 16px mais à esquerda; stage select, HBEIRA 2026 e easter
+  egg da Patrine (Y×8 no título).
+
+Fidelidade estimada em ~95% (estimativa, não medição): além das exceções
+acima, as demos do título ainda dessincronizam em alguns trechos pela
+física diferente da do Master.
 
 ## Estrutura
 
 ```
 akmw-md-rebuild/
-  akmw_orig/        cópia somente-leitura do disassembly SMS (referência)
-  src/              código C SGDK do port (main, player, level, enemies, shop, ...)
-  res/              resources.res + PNGs gerados pelo pipeline (não commitar PNG gerado)
-  tools/            pipeline Python: SMS (asm/bin) -> dados C / PNGs MD
-  testes/           ROMs e screenshots dos testes no Mednafen
-  PLANO.md          auditoria do original + marcos + lições do repo antigo
-  Makefile          build SGDK (ver notas de workaround abaixo)
+  src/        código C SGDK do port (main, player, level1..17, enemies,
+              battle, shop, hud_map, jp_text, boot, ...)
+  res/        resources.res/.h + PNGs/WAVs gerados pelo pipeline
+  tools/      pipeline Python: original (asm/ROM) -> dados C / PNGs / WAVs
+              (extract*, level3..17, capsule_a/b, psg_render, pack_rom, ...)
+  testes/     ROMs e screenshots dos testes (fora do GitHub)
+  akmw_orig/  disassembly SMS original, somente-leitura (fora do GitHub)
+  PLANO.md    auditoria do original + marcos + lições do repo antigo
+  Makefile    build SGDK
 ```
 
-## Build (quando liberado)
+## Build
 
-Toolchain: SGDK v2.00 em `~/workspace/rom-test/sgdk`, GCC m68k 13.
-Workarounds conhecidos do build local anterior (rom-test):
+Toolchain: SGDK v2.00, GCC m68k 13. Workarounds do build local:
 
 - Sem `-flto` e com `libmd.a` sem seções `.gnu.lto_*` (`libmd-nolto.a`):
   o `libmd.a` pré-compilado tem bytecode LTO de GCC < 10 e o GCC 13 recusa.
 - `-Wl,--build-id=none`: o linker do Ubuntu injeta `.note.gnu.build-id`
   que colide com `.text` no `md.ld` do SGDK.
-- Os `.deb` da toolchain estão guardados em `~/workspace/rom-test/debs/`
-  (a toolchain já sumiu do sistema uma vez e foi reinstalada de lá).
-- Teste no Mednafen 1.29 sob Xvfb `:99`; screenshots em `testes/`.
+- Depois do build, `tools/pack_rom.py` preenche a ROM até 2 MB, confere o
+  fim declarado no cabeçalho e recalcula o checksum, gerando o zip só com
+  a ROM.
+- Teste sempre no **BlastEm** antes de entregar (mais fiel: o Mednafen
+  tolera leitura em endereço ímpar que o 68000 rejeita com Address Error);
+  localmente, `SDL_AUDIODRIVER=dummy` evita o BlastEm fechar sozinho.
 
-## Lições do código antigo (repo do Henrique, commit e7d1846) — CORRIGIDAS
+⚠️ **Estado do repo:** o código/texto está atualizado até a m477. Os
+arquivos binários de `res/` (PNG/WAV/VGM) não sobem pelo conector do
+GitHub e dependem de upload manual — sem eles, o build do GitHub Actions
+pode falhar, porque o `resources.res` aponta para esses arquivos.
 
-Diagnóstico final do agente do PAL2 (10/12), que refutou a conclusão inicial:
+## Lições que continuam valendo
 
-1. `PAL_setPalette(PAL2, spr_moto.palette->data, DMA)` NÃO é a causa do freeze
-   da Parte 1. Provas: o build só-shop do commit `3b2caa13` (sem nenhum
-   código de moto) também trava na entrada da Parte 1; o re-teste do
-   `rom_nopal2.bin` também travou; builds com marcadores `VDP_drawText` de
-   strings constantes rodam (Alex anda, câmera rola). É uma **corrida de
-   timing pré-existente no port**, sem causa última isolada. VBlank continua
-   rodando. Suspeitos: volume de DMA no primeiro frame, `XGM2_play` na
-   entrada da fase, `Z80_requestBus(TRUE)` com interrupções desabilitadas
-   (`sfx_fm.c`), `sprintf` no loop principal (correlacionou com um fault
-   Line-A — evite `sprintf` no loop). **Testar a entrada da Parte 1 cedo e
-   com frequência no emulador.**
-2. Bug real e secundário do PAL2: os inimigos são donos do PAL2
-   (`inimigos.c:44`) e sobrescrevem a paleta da moto a cada carga de subfase.
-   Neste rebuild, aloque desde o início **um dono por PAL**: a moto
-   compartilha PAL1 com o Alex ou usa PAL3 livre (verificado: rodas azuis
-   corretas em PAL3) — nunca PAL2 junto com os inimigos.
-3. O sprite do Alex pilotando a moto EXISTE no original, como dados de
-   tiles: `alexRidingMotorcycleAnimationDescriptor` (2 frames + frame no ar,
-   `src/data/spriteDescriptors.asm`). Extrair os tiles reais por esses
-   descritores, em vez de compor um sprite novo.
-4. O DEBUG STAGE SELECT não existe no original — é invenção do port; se
-   quiser um, construir e testar isolado.
-5. Formato de posição do original: 16 bits com 8 bits fracionários
-   (pixels x256). Escolher UM formato e ser consistente; o de 8 bits é mais
-   simples e casa com os números da física SMS (não copiar os FIX32 do port
-   antigo às cegas).
-6. Parte 2 do port antigo: Alex flutuava — validar spawn e colisão com o
-   chão contra os dados de nível do original (`LevelDescriptor.startScreenX/
-   startScreenY`, `src/engine/states/gameplay/init.asm`).
+- Um dono por paleta (PAL0 tiles, PAL1 Alex, PAL2 inimigos, PAL3 moto):
+  inimigos e moto nunca dividem a mesma PAL.
+- O sprite do Alex pilotando existe no original como dados de tiles
+  (`alexRidingMotorcycleAnimationDescriptor`); extrair da fonte, nunca
+  redesenhar "parecido".
+- Evitar divisão/módulo de 32 bits e cópias de texto que o GCC otimiza
+  para leitura em endereço ímpar — o 68000 dá Address Error.
+- Fila de DMA tem limite: limpar muitas células num frame só descarta
+  transferências; tiles dinâmicos escrevem direto via CPU.
+- Reset de heap exige reinicializar a fila de DMA, senão ela escreve sobre
+  o pool de sprites.
