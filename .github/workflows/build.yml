@@ -28,6 +28,9 @@ jobs:
           P5="docker-sgdk:v2.00"
           IMG="${P1}.${P2}.${P3}/${P4}/${P5}"
           docker run --rm -v "$PWD":/m68k "$IMG"
+          # O container roda como root: out/ nasce do root e o passo de
+          # empacotar (usuario runner) levava Permission denied (#141).
+          sudo chown -R "$(id -u):$(id -g)" out
           ls -l out/rom.bin
 
       - name: Empacotar ROM (2 MB + checksum)
