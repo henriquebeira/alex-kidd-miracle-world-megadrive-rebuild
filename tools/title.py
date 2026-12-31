@@ -92,7 +92,7 @@ def md_rgb8(sms_byte):
     que o rescomp converte de volta no mesmo MD RGB555 (md_color em
     tools/extract.py: canal 0->0, senão 2v+1)."""
     def conv(v):
-        m = 0 if v == 0 else 2 * v + 1
+        m = (0, 2, 5, 7)[v]
         return (m * 255 + 3) // 7
     r = conv(sms_byte & 3)
     g = conv((sms_byte >> 2) & 3)
@@ -249,6 +249,66 @@ def main():
     # p/ RGB555) — cabe numa única paleta PAL0.
     scr = Image.new('RGB', (320, 224), pal_rgb[0])
     scr.paste(rgb, (32, 16))
+    # Pedido do Henrique (18/12, revisado): linha original intacta
+    # "(c) SEGA 1986" e, na linha abaixo, "HBEIRA 2026" alinhado
+    # (HBEIRA sob "(c) SEGA", 2026 sob "1986"), com os glifos
+    # originais da tela (letras de PUSH START BUTTON / SEGA, digitos
+    # de 1986; 0 = O, 2 no mesmo estilo). Preto, como o original.
+    glifos = {}
+    fontes = {'P': (136, 176), 'U': (144, 176), 'S': (152, 176),
+              'H': (160, 176), 'T': (184, 176), 'A': (192, 176),
+              'R': (200, 176), 'B': (224, 176), 'O': (256, 176),
+              '(c)': (160, 192),
+              '1': (216, 192), '9': (224, 192), '8': (232, 192),
+              '6': (240, 192)}
+    for ch, (gx, gy) in fontes.items():
+        glifos[ch] = scr.crop((gx, gy, gx + 8, gy + 8))
+    # SEGA azul: glifos da linha original (c) SEGA 1986
+    for ch, gx in [('S', 176), ('E', 184), ('G', 192), ('A', 200)]:
+        glifos['~' + ch] = scr.crop((gx, 192, gx + 8, 200))
+    # 'I' de MIRACLE pode nao ser do mesmo tamanho; usa barra do '1'
+    # sem a bandeira: coluna central do digito 8
+    preto = None
+    for yy in range(192, 200):
+        for xx in range(232, 240):
+            if scr.getpixel((xx, yy)) != pal_rgb[0]:
+                preto = scr.getpixel((xx, yy))
+    dois = Image.new('RGB', (8, 8), pal_rgb[0])
+    for r, linha in enumerate(['........', '.#####..', '##...##.',
+                               '.....##.', '....##..', '...##...',
+                               '..##....', '#######.']):
+        for c, v in enumerate(linha):
+            if v == '#':
+                dois.putpixel((c, r), preto)
+    glifos['2'] = dois
+    glifos['0'] = glifos['O']
+    # E preto = E azul do SEGA recolorido; I no mesmo estilo
+    epreto = Image.new('RGB', (8, 8), pal_rgb[0])
+    for yy in range(8):
+        for xx in range(8):
+            if glifos['~E'].getpixel((xx, yy)) != pal_rgb[0]:
+                epreto.putpixel((xx, yy), preto)
+    glifos['E'] = epreto
+    iglifo = Image.new('RGB', (8, 8), pal_rgb[0])
+    for r, linha_i in enumerate(['........', '.#####..', '...##...',
+                                 '...##...', '...##...', '...##...',
+                                 '...##...', '.#####..']):
+        for c, v in enumerate(linha_i):
+            if v == '#':
+                iglifo.putpixel((c, r), preto)
+    glifos['I'] = iglifo
+    # linha original "(c) SEGA 1986" (y=192, x=160..248) fica intacta;
+    # so desenha a linha nova embaixo (y=200), mesmo x inicial
+    x = 160
+    for ch in 'HBEIRA 2026':
+        if ch != ' ':
+            g = glifos[ch]
+            for yy in range(8):
+                for xx in range(8):
+                    p = g.getpixel((xx, yy))
+                    if p != pal_rgb[0]:
+                        scr.putpixel((x + xx, 200 + yy), p)
+        x += 8
     colors = sorted(scr.getcolors(maxcolors=1000000), reverse=True)
     assert len(colors) <= 16, len(colors)
     pal16 = [c for _, c in colors]
@@ -263,25 +323,46 @@ def main():
             spx[x, y] = idx[opx[x, y]]
     out2 = os.path.join(ROOT, 'res', 'title_screen.png')
     scr_p.save(out2)
-    # Overlay so com o vermelho das letras do logo (regiao SMS
-    # cols 7-20, linhas 2-13 -> MD x 88-200, y 32-128): o ciclo
-    # de cores roda numa paleta separada e nao pisca o vermelho
-    # do personagem nas fotinhas.
-    red = idx[(255, 0, 0)]
+    # Overlay com o logo COMPLETO (vermelho que cicla + sombra
+    # verde + contorno preto), renderizado so dos blocos
+    # logoTop/logoBottom do original: as tampas das cenas (BG_A)
+    # cobriam a sombra/contorno no inicio e as bordas das letras
+    # ficavam esquisitas ate as cenas abrirem (m333). O ciclo de
+    # cores roda no indice 1 de uma paleta separada e nao pisca
+    # o vermelho do personagem nas fotinhas.
+    # indices SMS do logo: 1=preto, 2=vermelho, 4=verde claro,
+    # 5=verde escuro -> overlay: 1=vermelho, 2=preto, 3/4=verdes.
     logo = Image.new('P', (168, 112), 0)
-    logo.putpalette([0, 0, 0, 255, 0, 0] + [0] * (256 * 3 - 6))
+    logo.putpalette([0, 0, 0, 255, 0, 0, 0, 0, 0,
+                     0, 255, 0, 0, 182, 0] + [0] * (256 * 3 - 15))
     lpx = logo.load()
-    for y in range(112):
-        for x in range(168):
-            mx, my = 80 + x, 24 + y
-            if mx >= 88 and spx[mx, my] in (red, idx[(182, 0, 0)]) and \
-               (mx < 216 or (52 <= my < 108 and mx < 244)):
-                lpx[x, y] = 1
+    mapa = {2: 1, 1: 2, 4: 3, 5: 4}
+    for label, vram, rows, cols in BLOCKS[:2]:
+        addr = labels[label]
+        data = [mem.get(addr + i, 0) for i in range(rows * cols * 2)]
+        bc = ((vram & 0x3FFF) - 0x3800) // 2 % 32
+        br = ((vram & 0x3FFF) - 0x3800) // 2 // 32
+        for i in range(rows * cols):
+            tile, attr = data[2 * i], data[2 * i + 1]
+            if not tile:
+                continue
+            tp = sms_tile_pixels(bitplanes, tile)
+            for r in range(8):
+                for c in range(8):
+                    rr = 7 - r if attr & 0x04 else r
+                    cc = 7 - c if attr & 0x02 else c
+                    v = tp[rr * 8 + cc]
+                    if v in mapa:
+                        # SMS (x,y) -> MD (x+32,y+16) -> overlay (80,24)
+                        lx = bc * 8 + (i % cols) * 8 + c - 48
+                        ly = br * 8 + (i // cols) * 8 + r - 8
+                        if 0 <= lx < 168 and 0 <= ly < 112:
+                            lpx[lx, ly] = mapa[v]
     logo.save(os.path.join(ROOT, 'res', 'title_logo.png'))
     print('  res/title_logo.png escrito (overlay do logo)')
     print(f'  res/title_screen.png escrito (320x224, {len(colors)} cores)')
     cenas = [(24, 2, 12, 7), (14, 16, 16, 6), (4, 2, 7, 8),
-             (27, 9, 9, 12), (4, 10, 12, 16), (17, 22, 17, 3)]
+             (27, 9, 9, 12), (4, 10, 12, 16), (16, 22, 19, 4)]
     for k in range(6):
         st = scr_p.copy()
         sp = st.load()

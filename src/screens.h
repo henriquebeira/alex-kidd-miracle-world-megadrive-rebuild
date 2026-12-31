@@ -11,6 +11,11 @@
 
 extern Sprite *sprGoal;
 extern u8 lojaVendidos;
+extern u8 lojaVendidos6;
+extern u8 lojaVendidos8;
+extern u8 lojaVendidos10;
+extern u8 lojaVendidos12;
+extern u8 lojaVendidos15;
 extern u8 demoAtiva;
 
 void tocarMusica(u8 m);
@@ -23,6 +28,13 @@ void alexSpriteUpdate(void);
 void goalSpriteUpdate(void);
 void carregarTilesNivel(void);
 void startLevel(u8 fase, u8 novoJogo);
+void respawnAtualizar(void);
+void gameplayResetEgle(void);
+void gameplayResetRei(void);
+void gameplayResetNurari(void);
+void gameplaySpritesEspeciaisVisible(u8 vis);
+void gameplayResetCragg(void);
+void gameplayResetCraggSequencia(void);
 void respawnLevel(void);
 void atualizarJogando(u16 botoes, u16 botoes_novos);
 
@@ -34,6 +46,8 @@ void transicaoUpdate(void);
 void showMap(void);
 void mapUpdate(u16 botoes, u16 botoes_novos);
 void showGameOver(void);
+void gameOverCentralizar(u16 linhaGame, u16 linhaContinue);
+void scrollPlanoRestaurar(void);
 void gameOverUpdate(u16 botoes, u16 botoes_novos);
 
 void portaUpdate(void);

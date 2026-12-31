@@ -12,7 +12,11 @@ engine/states/shop/handleInterrupt.asm):
   tiles_magicCapsules -> $5200 (inclui _DATA_16F51_.._DATA_17031_ até $5420),
   tiles_alexStates -> $5420 (inclui _DATA_170F1_ até $5500),
   _DATA_17291_ -> $5FE0 (copias cruas, respeitando .dsb via parse_asm)
-- paleta _DATA_1F42_ = paleta da fase 2 (BG + sprites)
+- paleta PROPRIA da loja (_DATA_1F42_, 32 bytes em
+  engine/states/shop/handleInterrupt.asm, copiada p/ CRAM $C000
+  ao entrar) -- NAO e a paleta da fase; usar a da fase (m337)
+  deixou piso verde e quadrado escuro atras dos itens na
+  Blakwoods. Com a paleta certa sao <=15 cores: sem fusao.
 
 Saidas (IMAGE do SGDK, 320x224, arte centrada em (32,16)):
   res/shop_<mascara>.png     mascara de vendidos (bit0=moto,
@@ -56,7 +60,7 @@ def decompress_nametable(data):
     return out
 
 
-def build_nametable(sold, labels_d, mem_d):
+def build_nametable(sold, labels_d, mem_d, base='_DATA_1BE45_'):
     """sold: conjunto de indices de item vendidos (0=moto,1=bracelete,
     2=po). Item vendido nao e desenhado (original limpa a area)."""
     off_nt = labels_d['shopNametableEntries']
@@ -89,7 +93,7 @@ def build_nametable(sold, labels_d, mem_d):
             M[addr] = (z80 & 0xFF) if v[0] == 'lbl_lo' else (z80 >> 8)
         else:
             M[addr] = v
-    off = labels['_DATA_1BE45_']
+    off = labels[base]
     for k in range(3):
         if k in sold:
             continue
@@ -124,7 +128,7 @@ def build_vram(labels_d, mem_d):
     vram_decompress(0x4E00, [mem_d.get(off_15840 + i, 0) for i in range(228)])
 
     # tiles_magicCapsules ($16F11) -> $5200..$541F (0x220 bytes: capsulas, medalhoes, bastao/po e topo da moto $9D-$A0)
-    vram_raw_from_mem(0x5200, labels_d['tiles_magicCapsules'], 0x220)
+    vram_raw_from_mem(0x5200, labels_d['tiles_magicCapsules'], 0x1C0)
 
     # tiles_alexStates ($170B1) -> $5420..$55FF (0x1E0 bytes: moto $A1-$A7 e itens)
     vram_raw_from_mem(0x5420, labels_d['tiles_alexStates'], 0x1E0)
@@ -135,8 +139,8 @@ def build_vram(labels_d, mem_d):
     return vram
 
 
-def render(sold, vram, pal, pal_spr, labels_d, mem_d):
-    nt = build_nametable(sold, labels_d, mem_d)
+def render(sold, vram, pal, pal_spr, labels_d, mem_d, base='_DATA_1BE45_'):
+    nt = build_nametable(sold, labels_d, mem_d, base)
     img = Image.new('RGB', (256, 192))
     for ty in range(24):
         for tx in range(32):
@@ -160,20 +164,10 @@ def render(sold, vram, pal, pal_spr, labels_d, mem_d):
     colors = sorted(scr.getcolors(maxcolors=1000000), reverse=True)
     pal16 = [c for _, c in colors]
     ncolors = len(pal16)
-    remap = {c: c for c in pal16}
-    while len(pal16) > 16:
-        best = None
-        for i in range(len(pal16)):
-            for j in range(i + 1, len(pal16)):
-                d = sum((a - b) ** 2 for a, b in zip(pal16[i], pal16[j]))
-                if best is None or d < best[0]:
-                    best = (d, i, j)
-        _, i, j = best
-        for c in remap:
-            if remap[c] == pal16[j]:
-                remap[c] = pal16[i]
-        pal16.pop(j)
-    idx = {c: pal16.index(remap[c]) for c in remap}
+    # Com a paleta propria da loja (_DATA_1F42_) sao <=15 cores:
+    # nenhuma fusao/aproximacao, cor exata do original.
+    assert ncolors <= 16, ncolors
+    idx = {c: pal16.index(c) for c in pal16}
     scr_p = Image.new('P', (320, 224), 0)
     scr_p.putpalette([v for c in pal16 for v in c] + [0] * (256 * 3 - 48))
     spx = scr_p.load()
@@ -187,13 +181,35 @@ def render(sold, vram, pal, pal_spr, labels_d, mem_d):
 def main():
     labels_d, mem_d = parse_asm(os.path.join(ORIG, 'data.asm'))
     vram = build_vram(labels_d, mem_d)
-    pal = [ex.sms_rgb(b) for b in ex.parse_palette('MtEthernalStage2Palette')[:16]]
-    pal_spr = [ex.sms_rgb(b) for b in ex.parse_palette('MtEthernalStage2Palette')[16:]]
+    # fase 6 (Village of Namui): estoque _DATA_1BE51_ (Peticopter,
+    # Capsula A, vida extra), imagens shop6_<mascara>.png
     variants = [('shop_%d.png' % mask,
-                 {k for k in range(3) if mask & (1 << k)})
+                 {k for k in range(3) if mask & (1 << k)}, '_DATA_1BE45_')
+                for mask in range(8)] + \
+               [('shop6_%d.png' % mask,
+                 {k for k in range(3) if mask & (1 << k)}, '_DATA_1BE51_')
+                for mask in range(8)] + \
+               [('shop8_%d.png' % mask,
+                 {k for k in range(3) if mask & (1 << k)}, '_DATA_1BE5D_')
+                for mask in range(8)] + \
+               [('shop10_%d.png' % mask,
+                 {k for k in range(3) if mask & (1 << k)}, '_DATA_1BE69_')
+                for mask in range(8)] + \
+               [('shop12_%d.png' % mask,
+                 {k for k in range(3) if mask & (1 << k)}, '_DATA_1BE75_')
+                for mask in range(8)] + \
+               [('shop15_%d.png' % mask,
+                 {k for k in range(3) if mask & (1 << k)}, '_DATA_1BE81_')
                 for mask in range(8)]
-    for name, sold in variants:
-        img, ncolors = render(sold, vram, pal, pal_spr, labels_d, mem_d)
+    # _DATA_1F42_ (handleInterrupt.asm): paleta da loja, BG+sprites
+    shop_pal = [0x30, 0x3F, 0x02, 0x03, 0x0F, 0x0B, 0x00, 0x06,
+                0x25, 0x2A, 0x01, 0x2F, 0x3C, 0x0C, 0x08, 0x3C,
+                0x30, 0x3F, 0x05, 0x0B, 0x03, 0x02, 0x00, 0x30,
+                0x3C, 0x0C, 0x0F, 0x08, 0x3A, 0x36, 0x03, 0x0A]
+    pal = [ex.sms_rgb(b) for b in shop_pal[:16]]
+    pal_spr = [ex.sms_rgb(b) for b in shop_pal[16:]]
+    for name, sold, base in variants:
+        img, ncolors = render(sold, vram, pal, pal_spr, labels_d, mem_d, base)
         img.save(os.path.join(ROOT, 'res', name))
         print(f'  res/{name} escrito (320x224, {ncolors} cores)')
 

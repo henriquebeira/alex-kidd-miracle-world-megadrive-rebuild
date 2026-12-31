@@ -90,11 +90,15 @@ def main():
     ghost_tiles_m = [mirror_tile(t) for t in ghost_tiles]
     shock_l = get_tiles(labels_g, mem_g, '_DATA_1C3A9_', 1)[0]
     shock_r = mirror_tile(shock_l)
+    # Bala do Peticopter/lancha: tile $10 carregado de _DATA_1DB29_
+    # (initGameplayState/shop), descritor $84E8 -- NAO e o tile da
+    # onda do bracelete (_DATA_1C3A9_, tiles $10/$11 espelhados).
+    bala_tiles = get_tiles(labels_g, mem_g, '_DATA_1DB29_', 1)
 
     pal_rgb = [sms_rgb(b) for b in PAL_SPR]
     pal_index = {c: i for i, c in enumerate(pal_rgb)}
 
-    sheet = Image.new('P', (128, 64))
+    sheet = Image.new('P', (128, 96))
     sheet.putpalette([c for rgb in pal_rgb for c in rgb] + [0] * (256 * 3 - 48))
 
     def put(cell_x, cell_y, img):
@@ -113,14 +117,15 @@ def main():
         ((1, 1), ghost_tiles_m, [(8, 0, 4), (0, 0, 1), (7, 8, 5), (-1, 8, 6)], (8, 8)),
         ((2, 1), [shock_r], [(12, 12, 0)], (0, 0)),
         ((3, 1), [shock_l], [(12, 12, 0)], (0, 0)),
+        ((0, 2), bala_tiles, [(12, 12, 0)], (0, 0)),
     ]
     names = ['bracelete', 'vida', 'fantasma_esq0', 'fantasma_esq1',
-             'fantasma_dir0', 'fantasma_dir1', 'shock_dir', 'shock_esq']
+             'fantasma_dir0', 'fantasma_dir1', 'shock_dir', 'shock_esq', 'bala']
     for (cx, cy), tiles, pieces, anchor in frames:
         img = render_cell(tiles, pieces, anchor)
         put(cx, cy, img)
     sheet.save(os.path.join(ROOT, 'res', 'items.png'))
-    print('  res/items.png escrito (128x64, 8 frames)')
+    print('  res/items.png escrito (128x96, 9 frames)')
 
     with open(os.path.join(ORIG, 'engine', 'states', 'map', 'map.asm')) as f:
         txt = f.read()
@@ -144,11 +149,61 @@ def main():
         (0, 8, capsule_tiles[3], False), (8, 8, capsule_tiles[4], False),
     ], pal_map, pal_pause)
 
-    # Icone do Medalhao do Sol / Sunstone (16x16): _DATA_17211_[0..3]
-    sunstone_tiles = get_tiles(labels_d, mem_d, '_DATA_17211_', 4)
+    # Icone da Capsula A (16x16): no pause original, copyPauseItemsToNametable
+    # indexa pauseItemsDrawEntries invertido; a Capsula A usa a entry de
+    # destino _RAM_CCF4_ (col 26, linha 19 = SMS x208,y152) com tiles
+    # $D1-$D4. Na carga do mapa, tiles_magicCapsules vai pra VRAM $5980
+    # (tile $CC) com $1C0 bytes, entao $D1-$D4 = _DATA_16FB1_ (o mesmo
+    # desenho da loja, tiles $95-$98). Nao confundir com _DATA_17031_
+    # (Capsula B, tiles $D5-$D8).
+    capsula_a_tiles = get_tiles(labels_d, mem_d, '_DATA_16FB1_', 4)
+    save_map_icon('icone_capsula.png', [
+        (0, 0, capsula_a_tiles[0], False), (8, 0, capsula_a_tiles[1], False),
+        (0, 8, capsula_a_tiles[2], False), (8, 8, capsula_a_tiles[3], False),
+    ], pal_map, pal_pause)
+
+    # Icone da Capsula B (16x16): tiles $D5-$D8 = _DATA_17031_
+    capsula_b_tiles = get_tiles(labels_d, mem_d, '_DATA_17031_', 4)
+    save_map_icon('icone_capsula_b.png', [
+        (0, 0, capsula_b_tiles[0], False), (8, 0, capsula_b_tiles[1], False),
+        (0, 8, capsula_b_tiles[2], False), (8, 8, capsula_b_tiles[3], False),
+    ], pal_map, pal_pause)
+
+    # Icone do Medalhao do Sol / Sunstone (16x16): tiles_sunStoneMedallion
+    # (_DATA_17211_ sao os tiles do Peticopter, nao usar)
+    sunstone_tiles = get_tiles(labels_g, mem_g, 'tiles_sunStoneMedallion', 4)
     save_map_icon('sunstone_icon.png', [
         (0, 0, sunstone_tiles[0], False), (8, 0, sunstone_tiles[1], False),
         (0, 8, sunstone_tiles[2], False), (8, 8, sunstone_tiles[3], False),
+    ], pal_map, pal_pause)
+
+
+    # Icone do Medalhao da Lua / Moonstone (16x16, m445): tiles
+    # tiles_moonlightStoneMedalion, igual ao do Sol. No pause
+    # original a Lua (5o item da RAM) usa a entry invertida
+    # teleportPowderPauseDrawEntry, destino _RAM_CCD8_ (col 12,
+    # linha 19 = SMS x96,y152), entre o Sol (x80) e o bracelete.
+    moonstone_tiles = get_tiles(labels_g, mem_g, 'tiles_moonlightStoneMedalion', 4)
+    save_map_icon('moonstone_icon.png', [
+        (0, 0, moonstone_tiles[0], False), (8, 0, moonstone_tiles[1], False),
+        (0, 8, moonstone_tiles[2], False), (8, 8, moonstone_tiles[3], False),
+    ], pal_map, pal_pause)
+
+    # Icone da Bola de Telepatia (16x16): no pause original ela usa a
+    # entry invertida powerBraceletPauseDrawEntry (destino _RAM_CCE0_,
+    # col 16, linha 19 = SMS x128,y152) com tiles $D9-$DC, que sao
+    # tiles_telepathyBall carregados em VRAM $5B20.
+    tele_tiles = get_tiles(labels_g, mem_g, 'tiles_telepathyBall', 4)
+    save_map_icon('icone_telepatia.png', [
+        (0, 0, tele_tiles[0], False), (8, 0, tele_tiles[1], False),
+        (0, 8, tele_tiles[2], False), (8, 8, tele_tiles[3], False),
+    ], pal_map, pal_pause)
+
+    # Icone do Bastao de Voo (16x16): desenho da loja, tiles $90/$91
+    # de tiles_magicCapsules (VRAM $5200 na loja), centrado.
+    cane_tiles = get_tiles(labels_d, mem_d, 'tiles_magicCapsules', 2)
+    save_map_icon('icone_bastao.png', [
+        (4, 0, cane_tiles[0], False), (4, 8, cane_tiles[1], False),
     ], pal_map, pal_pause)
 
     item_defs = ('\n/* Itens (res/items.png, gerado por tools/items.py) */\n'

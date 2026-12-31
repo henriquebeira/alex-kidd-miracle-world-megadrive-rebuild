@@ -5,5 +5,6 @@
 
 void playerProcessarCombate(Jogador *jog, u16 botoes_novos);
 void playerAtualizarFisica(Jogador *jog, u16 botoes, u16 botoes_novos);
+void playerFisicaReset(void);
 
 #endif

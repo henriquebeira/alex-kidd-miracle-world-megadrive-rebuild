@@ -134,6 +134,63 @@ def main():
         img.save(os.path.join(ROOT, 'res', 'alex_throw%d.png' % i))
         print('  res/alex_throw%d.png bbox %s' % (i, bbox))
 
+    # Folha do Alex na batalha: celula 48x32 (a mao jogada passa dos
+    # 32px e era cortada), quadros parado/joga0-2/estatua.
+    sheet_bat = Image.new('P', (336, 32), 0)
+    sheet_bat.putpalette([v for c in pal_rgb for v in c]
+                         + [0] * (256 * 3 - 48))
+    idle = Image.open(os.path.join(ROOT, 'res', 'alex_idle.png'))
+    sheet_bat.paste(idle, (0, 0))
+    for i, label in enumerate(['_DATA_8E9D_', '_DATA_8EBE_',
+                               '_DATA_8EDF_']):
+        d = desc_at(labels_all, mem_all, label)
+        patterns = frame_tiles(d[0] - 0x80, mem_all)
+        rgba, bbox = render_sprite_frame(d, patterns, pal_rgb,
+                                         cell=64, anchor=(8, 4))
+        img = Image.new('P', (48, 32), 0)
+        img.putpalette(sheet_bat.getpalette())
+        px = img.load()
+        for y in range(32):
+            for x in range(48):
+                p = rgba.getpixel((x, y))
+                if p[3]:
+                    px[x, y] = pal_index[p[:3]]
+        sheet_bat.paste(img, (48 * (i + 1), 0))
+    # Estatua original do Alex: ALEX_BATTLE_STATUE usa o
+    # descritor _DATA_90D1_ (alexHandler_39B4), nao o idle
+    # recolorido.
+    d = desc_at(labels_all, mem_all, '_DATA_90D1_')
+    patterns = frame_tiles(d[0] - 0x80, mem_all)
+    rgba, bbox = render_sprite_frame(d, patterns, pal_rgb,
+                                     cell=64, anchor=(8, 4))
+    estatua = Image.new('P', (48, 32), 0)
+    estatua.putpalette(sheet_bat.getpalette())
+    px = estatua.load()
+    for y in range(32):
+        for x in range(48):
+            p = rgba.getpixel((x, y))
+            if p[3]:
+                px[x, y] = pal_index[p[:3]]
+    sheet_bat.paste(estatua, (192, 0))
+    # Danca (_DATA_8CE6_: _DATA_8E88_ + parado) e contagem
+    # (_DATA_8D2A_: _DATA_8E73_ + _DATA_8E88_): quadros 5 e 6.
+    for i, label in enumerate(['_DATA_8E88_', '_DATA_8E73_']):
+        d = desc_at(labels_all, mem_all, label)
+        patterns = frame_tiles(d[0] - 0x80, mem_all)
+        rgba, bbox = render_sprite_frame(d, patterns, pal_rgb,
+                                         cell=64, anchor=(8, 4))
+        img = Image.new('P', (48, 32), 0)
+        img.putpalette(sheet_bat.getpalette())
+        px = img.load()
+        for y in range(32):
+            for x in range(48):
+                p = rgba.getpixel((x, y))
+                if p[3]:
+                    px[x, y] = pal_index[p[:3]]
+        sheet_bat.paste(img, (48 * (i + 5), 0))
+    sheet_bat.save(os.path.join(ROOT, 'res', 'alex_batalha_sheet.png'))
+    print('  res/alex_batalha_sheet.png')
+
 
 if __name__ == '__main__':
     main()

@@ -247,6 +247,45 @@ def main():
 
 
 
+    # ---- Castelo vermelho do Janken no mapa (entidade $58): NAO faz
+    # parte do pergaminho — e sprite separado (tiles_jankensCastle,
+    # 320 bytes = 10 tiles $42-$4B, descritor
+    # jankensCastleSpriteDescriptor 32x24), spawnado so com
+    # v_level >= $10 (fase 16+) em ($98,$50) na transicao
+    # (levelStarting/update.asm) e ($98,$38) no mapa de pausa
+    # (map.asm; pergaminho 24px acima la). Indices na paleta de
+    # sprites da pausa = PAL2 do rebuild (identica salvo o indice 0).
+    sec = ttxt.split('tiles_jankensCastle:')[1].split('_DATA_1C3A9_')[0]
+    cdata = []
+    for line in sec.splitlines():
+        line = line.strip()
+        if line.startswith('.dsb'):
+            n_, v_ = [x.strip() for x in line[4:].split(',')]
+            cdata += [int(v_[1:], 16)] * int(n_)
+        elif line.startswith('.db'):
+            cdata += [int(t[1:], 16) for t in re.split(r'[,\s]+', line[3:])
+                      if t.startswith('$')]
+    assert len(cdata) == 320, len(cdata)
+    labels_c, mem_c = parse_asm(os.path.join(
+        ORIG, 'entities', 'jankensCastle', 'sprites.asm'))
+    off = labels_c['jankensCastleSpriteDescriptor']
+    n = mem_c[off]
+    ys = [mem_c[off + 2 + i] for i in range(n)]
+    pairs = [(mem_c[off + 2 + n + 2 * i], mem_c[off + 2 + n + 2 * i + 1])
+             for i in range(n)]
+    castle = Image.new('P', (32, 24), 0)
+    castle.putpalette([v for c in pal_spr_md for v in c]
+                      + [0] * (256 * 3 - 48))
+    cpx = castle.load()
+    for (x, t), y in zip(pairs, ys):
+        tp = decode_tile32(bytes(cdata[(t - 0x42) * 32:(t - 0x42) * 32 + 32]))
+        for r in range(8):
+            for c in range(8):
+                if tp[r][c]:
+                    cpx[x + c, y + r] = tp[r][c]
+    castle.save(os.path.join(ROOT, 'res', 'map_castle.png'))
+    print('  res/map_castle.png escrito (castelo do Janken 32x24, PAL2)')
+
     # ---- Alex comendo onigiri (tela de inicio de fase, entidade $62
     # updateEntity0x62: posicao SMS ($D8,$80), animacao _DATA_9750_
     # com 2 frames _DATA_9755_/_DATA_9799_, timer $19; tiles

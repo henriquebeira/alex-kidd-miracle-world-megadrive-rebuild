@@ -11,8 +11,11 @@ frequencia crua (flag 3) e canal de ruido (comando $E3). A saida e a
 sequencia de escritas no PSG (SN76489) a 60 Hz, renderizada para WAV
 PCM 8 bits mono 13300 Hz (formato do rescomp/XGM2).
 
-Os volumes relativos entre os SFX sao os do original; o conjunto e
-escalado para pico -6 dB (padrao do projeto).
+Volumes relativos entre SFX e musica sao os do original: uma
+escala unica (0,25) p/ todos os SFX -- o pico original mais alto
+(moeda/caixa, soma de canais PSG = 2,0) cai em -6 dB, sem clipar,
+e cada efeito mantem seu nivel original em relacao aos outros e
+as atenuacoes PSG das musicas (VGM sem normalizacao).
 
 Uso: python3 tools/psg_render.py [dir_saida]  (padrao: res/)
 """
@@ -60,12 +63,32 @@ OUTPUTS = {
     0x91: 'sfx_pulo',         # SOUND_JUMP
     0x92: 'sfx_splash',       # SOUND_SPLASH
     0x97: 'sfx_bolhas',       # SOUND_MERMAN_BUBBLES
+    0x98: 'sfx_folha',        # SOUND_MONKEY_LEAF
+    0x9E: 'sfx_raio',         # SOUND_LIGHTNING
     0xA3: 'sfx_caixa_estrela',  # SOUND_STAR_BOX
     0xA4: 'sfx_onda',         # SOUND_SHOCK_WAVE
+    0xA8: 'sfx_tiro',         # SOUND_BULLET (Peticopter/barco)
+    0xA9: 'sfx_tiro_impacto', # bala vira fumaca (entity0x02)
     0x94: 'sfx_texto',        # SOUND_TEXTBOX
     0x93: 'sfx_batalha_perdida',  # SOUND_BATTLE_LOST
     0xAD: 'sfx_janken_conta',     # SOUND_JANKEN_COUNT
     0xAE: 'sfx_janken_joga',      # SOUND_JANKEN_THROW
+    0xAC: 'sfx_cabeca_chefe',     # SOUND_BOSS_HEAD (cabeca voando)
+    0x8D: 'sfx_acerto_chefe',     # acerto na cabeca do chefe
+    0x9F: 'sfx_agua_descendo',  # agua descendo do teto (entity $15 Janken)
+    0x99: 'sfx_urso_golpe',    # golpe do urso (entity $27/$28)
+    0x95: 'sfx_chefe_derrotado', # SOUND_BOSS_DEFEATED (killOpponent)
+    0xAA: 'sfx_bengala',          # SOUND_MAGIC_CAPSULE_A: loop da
+                                  # bengala (actionState 1, sair do mapa)
+    0x9B: 'sfx_queda',        # SOUND_FALLING (perder Peticopter/barco)
+    0xA0: 'sfx_chao_abre',    # armadilha $16 (entity0x16)
+    0x90: 'sfx_capsula_lanca', # lancar Capsula A/B (entity $05/$07)
+    0xA5: 'sfx_mini_nasce',    # mini da Capsula A nasce (entity0x06)
+    0xA7: 'sfx_mini_mergulha', # mini mergulha no alvo (entity0x09)
+    0x96: 'sfx_orbe_janken',   # orbe do Janken (updateBattle)
+    0xA2: 'sfx_bloco_desce',   # bloco/coluna/barra descendo (entity0x14)
+    0xAB: 'sfx_po_ativo',         # SOUND_MAGIC_CAPSULE_B: loop do
+                                  # po ativo (actionState 2, sair do mapa)
 }
 
 
@@ -503,7 +526,8 @@ class Engine:
 
 class Psg:
     """SN76489: 3 tons + ruido."""
-    def __init__(self):
+    def __init__(self, sr=SR):
+        self.sr = sr
         self.period = [0, 0, 0]
         self.attn = [0x0F, 0x0F, 0x0F, 0x0F]
         self.noise_ctrl = 0
@@ -543,7 +567,7 @@ class Psg:
                 continue
             period = self.period[ch] or 0x400
             freq = PSG_CLOCK / (32.0 * period)
-            self.phase[ch] += freq / SR
+            self.phase[ch] += freq / self.sr
             if self.phase[ch] >= 1.0:
                 self.phase[ch] -= 1.0
             amp = 10.0 ** (-self.attn[ch] / 10.0)
@@ -555,7 +579,7 @@ class Psg:
                 freq = PSG_CLOCK / (32.0 * period)
             else:
                 freq = PSG_CLOCK / (512 << rate)
-            self.noise_phase += freq / SR
+            self.noise_phase += freq / self.sr
             while self.noise_phase >= 1.0:
                 self.noise_phase -= 1.0
                 if self.noise_ctrl & 0x04:
@@ -571,7 +595,18 @@ class Psg:
 def render(sound_id, labels, mem, freqs, max_frames=60 * 8):
     eng = Engine(labels, mem, freqs)
     eng.start_sound(sound_id)
-    psg = Psg()
+    # Moeda $8E (m411) e caixa estrela $A3 (m447): tons crus de
+    # periodo 9 (12,4 kHz) e 16-20 (7,0-5,6 kHz), acima/perto do
+    # Nyquist do PCM XGM2 (13,3 kHz/2 = 6,65 kHz). Amostrar direto
+    # aliasava (moeda p/ ~870 Hz; estrela, 2 canais em volume
+    # cheio, virava chiado estridente -- relato do Henrique na
+    # m446, primeira versao com o $A3). Renderiza 16x, filtra
+    # passa-baixas (FIR sinc, corte 6 kHz) e decima: notas,
+    # envelope e volume originais, sem o alias. ⚠️ Os tons acima
+    # de 6,65 kHz em si nao cabem no PCM e saem filtrados, como
+    # numa TV da epoca.
+    over = 16 if sound_id in (0x8E, 0xA3) else 1
+    psg = Psg(SR * over)
     samples = []
     acc = 0.0
     frames = 0
@@ -581,7 +616,7 @@ def render(sound_id, labels, mem, freqs, max_frames=60 * 8):
         writes = eng.run_frame()
         for w in writes:
             psg.write(w)
-        acc += SR / FPS
+        acc += SR * over / FPS
         n = int(acc)
         acc -= n
         for _ in range(n):
@@ -591,6 +626,24 @@ def render(sound_id, labels, mem, freqs, max_frames=60 * 8):
             tail -= 1
             if tail <= 0:
                 break
+    if over > 1:
+        taps = 257
+        fc = 6000.0 / (SR * over)
+        fir = []
+        for i in range(taps):
+            m = i - (taps - 1) / 2
+            h = 2 * fc if m == 0 else \
+                math.sin(2 * math.pi * fc * m) / (math.pi * m)
+            fir.append(h * (0.54 - 0.46 * math.cos(
+                2 * math.pi * i / (taps - 1))))
+        total = sum(fir)
+        fir = [h / total for h in fir]
+        half = taps // 2
+        samples = [
+            sum(fir[j] * samples[i * over + j - half]
+                for j in range(taps)
+                if 0 <= i * over + j - half < len(samples))
+            for i in range(len(samples) // over)]
     return samples, frames
 
 
@@ -598,20 +651,89 @@ def main():
     outdir = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'res')
     os.makedirs(outdir, exist_ok=True)
     labels, mem, freqs = load_data()
-    # Pico por SFX (dB): o XGM2 nao tem volume PCM, o nivel vai nas
-    # amostras. Pulo/soco/quebrar mantem o ajuste que o Henrique
-    # pediu na m13 (pulo -4, soco -8, quebrar -6); os demais -6.
-    # Os volumes relativos DENTRO de cada som sao os do original.
-    peak_db = {'sfx_pulo': -10.0, 'sfx_soco': -8.0}
+    # Volume original (pedido do Henrique): escala UNICA p/ todos
+    # os SFX, sem normalizar cada um (isso apagava o volume
+    # relativo entre efeitos: texto $94 e -12 dB no PSG, moeda
+    # $8E soma canais ate +6 dB). 0,25 poe o pico maximo (2,0)
+    # em -6 dB; musicas ja vao com as atenuacoes PSG originais.
+    scale = 0.25
     for sound_id, name in sorted(OUTPUTS.items()):
         samples, frames = render(sound_id, labels, mem, freqs)
         if name == 'sfx_texto':
-            # SOUND_TEXTBOX repete o blip por caractere; aqui vai
-            # so o primeiro blip (6 frames).
-            samples = samples[:SR // 10]
+            # SOUND_TEXTBOX $94 e loop infinito de blips enquanto
+            # o texto digita (cortado por $B1 no fim); periodo
+            # medido nas escritas PSG: 24 frames. Guarda 1 ciclo
+            # p/ XGM2_playPCMEx loop (m416: antes so 6 frames uma
+            # vez, quase inaudivel). Ganho x2 no PCM: a atenuacao
+            # -12 dB do PSG caia a -24 dBFS e sumia sob a musica.
+            samples = [x * 2 for x in samples[:SR * 24 // 60]]
+            # m424/m425: fade de 192 amostras (~14 ms) nas
+            # pontas. A onda quadrada comecava em amplitude
+            # cheia de uma vez (0 -> +15): estalinho no inicio
+            # (m424) e, pior, no FIM -- o stopPCM cortava o
+            # loop em fase qualquer, em amplitude cheia, apos
+            # a frase escrita (relato do Henrique na vitoria
+            # do Guusuka, m424 ainda estalava). Agora o corte
+            # so acontece na fronteira do ciclo de 24 frames
+            # (somTextoIniciar arredonda o timer), onde este
+            # fade ja levou a amostra ao silencio.
+            for i in range(192):
+                g = (i + 1) / 193
+                samples[i] *= g
+                samples[-1 - i] *= g
+        if name == 'sfx_caixa_estrela':
+            # m448: mesmo apos o anti-alias da m447, o Henrique
+            # ouviu agudo no Mega. Conferido no original
+            # (akmw _DATA_AFE9_): $A3 sao 2 canais quadrados
+            # crus de periodo 16-24 (5,6-4,7 kHz) em volume
+            # cheio -- no SMS isso passava pelo circuito de
+            # audio/TV da epoca, que corta forte acima de
+            # ~2-3 kHz; no PCM do Mega saia cru e estridente
+            # (pico 0,63, RMS 0,158, o efeito mais agudo do
+            # jogo). Passa-baixas suave de 1 polo, fc 2,5 kHz,
+            # imitando essa saida analogica: notas/duracao
+            # originais, fundamental atenuada ~-7 dB.
+            # ⚠️ Diferente do PSG cru: e o som como saia na TV.
+            alpha = 1.0 - math.exp(-2.0 * math.pi * 2500.0 / SR)
+            y = 0.0
+            filtered = []
+            for s in samples:
+                y += alpha * (s - y)
+                filtered.append(y)
+            # m449: Henrique mandou referencia (05.wav) do som
+            # como ele espera. Mesmas notas (4,7-5,6 kHz), mas
+            # bem mais baixo e macio: RMS 0,062/pico 0,109
+            # contra RMS 0,099/pico 0,353 da m448 -- o agudo
+            # era nivel/pico, nao a nota. Compressao suave
+            # (tanh) + ganho casando RMS/pico da referencia.
+            samples = [math.tanh(2.0 * v) * 0.45 for v in filtered]
+        if name == 'sfx_queda':
+            # m451: Henrique ouviu a queda ($9B) um pouco alta
+            # no Mega -- era o maior RMS dos SFX (0,223, pico
+            # 0,320; 2 canais cheios por 3,30 s). Ganho 0,7
+            # (-3 dB): RMS ~0,156/pico ~0,224, nivel do
+            # quebrar bloco. Notas/duracao originais.
+            # ⚠️ Volume relativo menor que o do PSG original,
+            # a pedido dele.
+            samples = [x * 0.7 for x in samples]
+        if name == 'sfx_orbe_janken':
+            # $96 e loop enquanto o orbe voa (periodo 56 frames
+            # nas escritas PSG); guarda 96 frames = intervalo de
+            # spawn do orbe ($60), o proximo orbe redispara.
+            samples = samples[:SR * 96 // 60]
+        if name == 'sfx_agua_descendo':
+            # $9F e ruido constante em loop; guarda 1 s p/ loop.
+            samples = samples[:SR]
+        if name == 'sfx_bengala':
+            # $AA e loop infinito (periodo medido: 15 frames nas
+            # escritas PSG); guarda 1 ciclo p/ XGM2_playPCMEx loop,
+            # cortado no fim do timer (SOUND_FX_CUT do original).
+            samples = samples[:SR * 15 // 60]
+        if name == 'sfx_po_ativo':
+            # $AB idem: loop do po de invencibilidade ativo
+            # (periodo medido: 10 frames), cortado no fim do timer.
+            samples = samples[:SR * 10 // 60]
         peak = max((abs(s) for s in samples), default=0.0)
-        target = 10.0 ** (peak_db.get(name, -6.0) / 20.0)
-        scale = target / peak if peak > 0 else 1.0
         path = os.path.join(outdir, name + '.wav')
         with wave.open(path, 'wb') as w:
             w.setnchannels(1)
@@ -622,10 +744,12 @@ def main():
                 for s in samples))
         print('  %s ($%02X): %d frames, %.2f s, pico %.0f dB' %
               (name, sound_id, frames, len(samples) / SR,
-               peak_db.get(name, -6.0)))
+               20.0 * math.log10(peak * scale) if peak else -99))
     # Loops medidos nas escritas PSG de cada musica.
     write_song_vgm(outdir, labels, mem, freqs, 0x85, 'musica_moto',
                    1, 1024)      # SOUND_BIKE_SONG
+    write_song_vgm(outdir, labels, mem, freqs, 0x88, 'musica_peticopter',
+                   1, 1536)      # SOUND_PETICOPTER_SONG
     write_jingle_vgm(outdir, labels, mem, freqs, 0x81,
                      'musica_titulo')  # SOUND_INTRO_SONG: toca 1 vez
     write_song_vgm(outdir, labels, mem, freqs, 0x82, 'musica_fase',
@@ -636,6 +760,10 @@ def main():
                      'musica_gameover')
     write_jingle_vgm(outdir, labels, mem, freqs, 0x87,
                      'musica_janken')
+    write_song_vgm(outdir, labels, mem, freqs, 0x84, 'musica_castelo',
+                   1, 2688)    # SOUND_CASTLE_SONG: loop exato medido
+    write_song_vgm(outdir, labels, mem, freqs, 0xB0, 'musica_final',
+                   36, 2304)   # SOUND_ENDING_SONG: loop medido
 
 
 def write_song_vgm(outdir, labels, mem, freqs, sid, name,
@@ -681,7 +809,7 @@ def write_jingle_vgm(outdir, labels, mem, freqs, sid, name):
     eng.start_sound(sid)
     data = bytearray()
     frames = 0
-    while frames < 60 * 8:
+    while frames < 60 * 10:  # janken dura 513 frames (8,55 s)
         for w in eng.run_frame():
             data += bytes([0x50, w])
         data.append(0x62)

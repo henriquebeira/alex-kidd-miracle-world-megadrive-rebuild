@@ -30,6 +30,13 @@
 #define ALEX_MOTO0 20  /* colisão 60 */
 #define ALEX_MOTO1 21  /* colisão 60 */
 #define ALEX_MOTO_AIR 22  /* colisão 64 */
+#define ALEX_BOAT0 23  /* barco River, tools/level9.py */
+#define ALEX_BOAT1 24
+#define ALEX_BOAT_AIR 25
+#define ALEX_CLIMB0 26 /* escada, tools/climb.py (_DATA_9191_) */
+#define ALEX_CLIMB1 27 /* escada, tools/climb.py (_DATA_91A6_) */
+#define ALEX_CLIMB2 28
+#define ALEX_FALL 29 /* queda de frente, tools/fall.py (_DATA_9122_) */ /* escada, tools/climb.py (_DATA_91BB_) */
 
 /* Inimigos (res/enemies.png) */
 #define ENEMY_BIRD_L0 0  /* colisão 84 */
@@ -48,6 +55,36 @@
 #define ENEMY_SCORPION_L1 13  /* colisão 100 */
 #define ENEMY_FROG_STILL 14  /* colisão 152 */
 #define ENEMY_FROG_JUMP 15  /* colisão 152 */
+#define ENEMY_SEAHORSE_L0 16
+#define ENEMY_SEAHORSE_L1 17
+#define ENEMY_FLAME_L0 18
+#define ENEMY_FLAME_L1 19
+#define ENEMY_OCTOPUS_0 20
+#define ENEMY_FLYFISH_L0 24
+#define ENEMY_DARUMAN_L0 26
+#define ENEMY_DARUMAN_L1 27
+#define ENEMY_ELDER_0 28
+#define ENEMY_ELDER_1 29
+#define ENEMY_BAT_L0 30
+#define ENEMY_BAT_L1 31
+#define ENEMY_ROCK_0 32
+#define ENEMY_ROCK_1 33
+#define ITEM_TELEPATHY 34
+#define ENEMY_MONKEY_L0 35
+#define ENEMY_MONKEY_L1 36
+#define FRAME_LEAF 37
+#define ENEMY_PLANT_0 38
+#define ENEMY_FLAME_STILL_L0 39
+#define ENEMY_FLAME_STILL_L1 40
+#define ENEMY_CLOUD_0 41
+#define ENEMY_CLOUD_RAIO0 42
+#define ITEM_LIFE_CASTLE 46 /* tools/level11.py */
+#define ITEM_LETTER 47
+#define PRINCE_CAGED 48
+#define PRINCE_TALK0 49
+#define PRINCE_TALK1 50
+#define ITEM_PLACA 51 /* tools/placa.py, $52 dado 3 */
+#define ITEM_POWDER 52 /* $52 dado 7, _DATA_801C_ */
 
 
 /* Itens (res/items.png, gerado por tools/items.py) */
@@ -59,5 +96,6 @@
 #define ITEM_FANTASMA_DIR1 5
 #define ITEM_SHOCK_DIR 6
 #define ITEM_SHOCK_ESQ 7
+#define ITEM_BALA 8
 
 #endif

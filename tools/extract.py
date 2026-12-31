@@ -19,6 +19,7 @@ from extract_levels import (
 PAL_BG = parse_palette('mtEthernalStage1Palette')[:16]
 PAL_SPR = parse_palette('mtEthernalStage1Palette')[16:]
 PAL2_BG = parse_palette('MtEthernalStage2Palette')[:16]
+PAL3_SPR = parse_palette('LakeFathomPalette')[16:]
 
 
 def c_array(name, values, per_line=16):
@@ -32,7 +33,7 @@ def md_color(sms_byte):
     r = sms_byte & 3
     g = (sms_byte // 4) & 3
     b = (sms_byte // 16) & 3
-    conv = lambda v: 0 if v == 0 else 2 * v + 1
+    conv = lambda v: (0, 2, 5, 7)[v]  # SMS 0/87/174/255 = MD 0/4/A/E
     return (conv(b) * 512) + (conv(g) * 32) + (conv(r) * 2)
 
 
@@ -126,11 +127,12 @@ def main():
         f.write('#ifndef PALETTES_H\n#define PALETTES_H\n\n#include <genesis.h>\n\n')
         f.write('extern const u16 pal_level1_bg[16];\n')
         f.write('extern const u16 pal_level1_spr[16];\n')
-        f.write('extern const u16 pal_level2_bg[16];\n\n#endif\n')
+        f.write('extern const u16 pal_level2_bg[16];\n')
+        f.write('extern const u16 pal_level3_spr[16];\n\n#endif\n')
 
     with open(os.path.join(ROOT, 'src', 'palettes.c'), 'w') as f:
         f.write('#include "palettes.h"\n\n')
-        for name, pal in [('pal_level1_bg', PAL_BG), ('pal_level1_spr', PAL_SPR), ('pal_level2_bg', PAL2_BG)]:
+        for name, pal in [('pal_level1_bg', PAL_BG), ('pal_level1_spr', PAL_SPR), ('pal_level2_bg', PAL2_BG), ('pal_level3_spr', PAL3_SPR)]:
             f.write('const u16 %s[16] = { %s };\n' % (
                 name, ', '.join('0x%04X' % md_color(b) for b in pal)))
 
